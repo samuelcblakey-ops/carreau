@@ -5079,7 +5079,7 @@ function prAreas(sessions, at) {
     const w = Math.pow(0.5, age / 30); for (const r of s.rounds || []) for (const b of r.b || []) bs.push({ k: r.k, d: +r.d, sit: r.sit, tech: r.tech, p: !!r.p, s: +b.s, w }); }
   const N = bs.filter(b => !b.p), wavg = (xs, f) => { const W = xs.reduce((a, b) => a + b.w, 0); return W ? xs.reduce((a, b) => a + b.w * f(b), 0) / W : null; };
   const meanBy = (xs, g, f) => { const m = {}; xs.forEach(b => (m[g(b)] ||= []).push(b)); const v = Object.values(m).map(x => wavg(x, f)); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
-  const out = {}, put = (key, xs, v) => { const min = PR_AREA_INFO[key].min, n = xs.length; out[key] = { key, value: n >= min && v != null ? Math.round(v) : null, n, need: Math.max(0, min - n) }; };
+  const out = {}, put = (key, xs, v) => { const min = PR_AREA_INFO[key].min, n = xs.length; out[key] = { key, value: n >= min && v != null ? Math.round(v + 1e-9) : null, n, need: Math.max(0, min - n) }; }; // the nudge: weighted sums can turn 37.5 into 37.4999…
   const pt = N.filter(b => b.k === "point" && ["open", "blocker", "technique"].includes(b.sit) && b.d >= 6 && b.d <= 8); put("pointing", pt, meanBy(pt, b => b.d, b => b.s) / 5 * 100);
   const sh = N.filter(b => b.k === "shoot" && ["lone", "A1"].includes(b.sit) && b.d >= 6 && b.d <= 8); put("shooting", sh, meanBy(sh, b => b.d, b => b.s >= 3 ? 1 : 0) * 100);
   const ca = N.filter(b => b.k === "shoot" && ["lone", "between", "A1"].includes(b.sit) && b.s >= 3); put("carreau", ca, wavg(ca, b => b.s === 5 ? 1 : 0) * 100);
