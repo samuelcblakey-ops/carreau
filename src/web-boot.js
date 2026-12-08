@@ -864,7 +864,9 @@ function watchRole() {
 function watchCodes(tid) {
   if (unsubCodes || tid !== S.tid) return;
   const t = S.tournaments[tid];
-  if (!(isOwner(t) || isAdmin() || ROLE[tid] === "edit")) return;
+  // its organisers read the codes (the rules agree, canEdit): the device that made it, the admin, an organiser-link holder, and any
+  // device logged in with the organiser code it was made with (org-link-second-device: a second phone had no organiser link)
+  if (!(isOwner(t) || isAdmin() || ROLE[tid] === "edit" || byMyOrg(t))) return;
   unsubCodes = onSnapshot(doc(FB.db, "tournaments", tid, "private", "codes"), d => { if (d.exists()) { CODES[tid] = d.data(); render(); } }, () => {});
 }
 function restart() { if (!FB) return; startWatching(); watchRole(); renderFooter(); }
