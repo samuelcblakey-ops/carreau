@@ -1,0 +1,102 @@
+// My game's player chart (practice-chart) in the local build, with a fake linked device whose sessions() returns made-up
+// saved sessions: the maths per area (prAreas), the radar with its level lines and legend, the areas list, Next up, The 30,
+// recent sessions and a saved session's read-only summary.
+const { chromium } = require('playwright');
+(async () => {
+  const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 390, height: 844 } });
+  const errs = []; p.on('pageerror', e => errs.push(e.message));
+  await p.goto(process.env.APP_URL); await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(300);
+  const setup = () => p.evaluate(() => {
+    const D = 864e5, now = Date.now(); let n = 0;
+    // a saved session: rounds as [k, d, sit, scores, p?]
+    window.mk = (sc, days, rounds) => { const rs = rounds.map(([k, d, sit, ss, pr]) => ({ k, d, sit, tech: '', p: !!pr, scene: '', b: ss.map(s => ({ s, x: null, y: null })) }));
+      const total = rs.reduce((a, r) => a + r.b.reduce((t, x) => t + x.s, 0), 0); return { id: 'sv' + (++n), sc, v: 1, start: now - days * D, at: new Date(now - days * D), surface: '', total, max: 5 * rs.reduce((a, r) => a + r.b.length, 0), rounds: rs }; };
+    window.rep = (s, k) => Array(k).fill(s);
+    window.full = () => [mk('the30', 1, [['point', 6, 'open', rep(5, 15)], ['shoot', 6, 'lone', [5, 5, 5, 3, 3, 3, 3, 3, 0, 0, 0, 0]], ['point', 9, 'open', rep(5, 9)], ['point', 7, 'blocker', rep(5, 9)], ['point', 6, 'open', rep(5, 6), true]])];
+    window.__sess = []; window.__dels = [];
+    window.__carreau.S.practice = { state: () => ({ name: "Test Player", on: true, pid: "pTEST" }), sessions: () => window.__sess, save: async () => ({}), del: async sid => { window.__dels.push(sid); window.__sess = window.__sess.filter(x => x.id !== sid); }, link() {}, unlink() {}, stopSessions() {} };
+    window.show = async list => { window.__sess = list; window.__carreau.S.prArea = null; if (location.hash !== '#practice') location.hash = '#practice'; else window.__carreau.S.practicePaint(); await new Promise(r => setTimeout(r, 200)); };
+    window.area = (list, k, days = 0) => window.__carreau.prAreas(list, Date.now() - days * D).find(a => a.key === k);
+  });
+  await setup();
+  const step = f => p.evaluate(f).then(L => { L.forEach(l => console.log(l)); }, e => console.log('ERROR ' + e.message));
+  const shot = async name => { for (const t of ['light', 'dark']) { await p.evaluate(t => { document.documentElement.dataset.theme = t; }, t); await p.waitForTimeout(80); await p.screenshot({ path: `test-results/${name}-${t}.png`, fullPage: true }); }
+    await p.evaluate(() => { document.documentElement.dataset.theme = 'light'; }); };
+  // a full chart: every area but Tactics, Carreau lowest at 38
+
+  await step(async () => { const q = s => document.querySelector(s), qa = s => [...document.querySelectorAll(s)], txt = e => e ? e.textContent.replace(/\s+/g, ' ').trim() : null, L = [];
+    await show([]);
+    L.push(`empty: chart grid ${qa('.pr-c-ring').length === 4} | shape ${!!q('.pr-c-now')} | Start The 30 ${!!q('#pr-start30')} | next ${txt(q('#pr-next a'))}`);
+    L.push(`levels empty: outlines ${qa('.pr-c-lv').length}`); return L; });
+  await shot('practice-chart-empty');
+  await step(async () => { const L = [], C = window.__carreau;
+    const pt = area([mk('x', 0, [['point', 6, 'open', rep(5, 15)], ['point', 8, 'open', rep(1, 3)]])], 'pointing');
+    L.push(`pointing: 6 m avg 5, 8 m avg 1 → ${pt.value}`);
+    const w = area([mk('x', 0, [['point', 6, 'open', rep(5, 15)]]), mk('x', 30, [['point', 6, 'open', rep(0, 15)]])], 'pointing');
+    L.push(`weighting: 30-day-old session counts half ${w.value === Math.round((75 / 22.5) / 5 * 100)}`);
+    const o = area([mk('x', 0, [['point', 6, 'open', rep(5, 15)]]), mk('x', 61, [['point', 6, 'open', rep(0, 15)]])], 'pointing');
+    L.push(`outside 60 days: ignored ${o.value === 100 && o.n === 15}`);
+    L.push(`shooting: 9 of 12 hit → ${area([mk('x', 0, [['shoot', 6, 'lone', [...rep(3, 9), 0, 0, 0]]])], 'shooting').value}`);
+    L.push(`carreau: 3 of 8 hits → ${area([mk('x', 0, [['shoot', 7, 'lone', [5, 5, 5, 3, 3, 3, 3, 3, 0]]])], 'carreau').value}`);
+    const r1 = area([mk('x', 0, [['point', 9, 'open', rep(5, 9)]])], 'range'), r2 = area([mk('x', 0, [['point', 9, 'open', rep(5, 9)], ['point', 9, 'open', rep(0, 4), true]])], 'range');
+    L.push(`range: ${r1.value === 100} | pressure boules excluded ${r2.value === 100 && r2.n === 9}`);
+    L.push(`versatility: blocker 4.0, jack 2.0 → ${area([mk('x', 0, [['point', 7, 'blocker', [5, 5, 5, 5, 0]], ['shoot', 6, 'jack', [5, 5, 0, 0, 0]]])], 'versatility').value}`);
+    L.push(`consistency: 13 of 15 → ${area([mk('x', 0, [['point', 6, 'open', [...rep(1, 13), 0, 0]]])], 'consistency').value}`);
+    const pr = area([mk('x', 0, [['point', 7, 'open', rep(1, 3)], ['point', 7, 'open', rep(5, 6), true], ['shoot', 9, 'lone', [5], true]])], 'pressure');
+    L.push(`pressure: capped ${pr.value} | skipped without baseline ${pr.n === 6}`);
+    return L; });
+  // a half-faded chart, then an area that's faded
+  await step(async () => { const q = s => document.querySelector(s), qa = s => [...document.querySelectorAll(s)], txt = e => e ? e.textContent.replace(/\s+/g, ' ').trim() : null, L = [];
+    await show([mk('point-ladder', 0, [['point', 6, 'open', rep(5, 15)], ['shoot', 6, 'lone', rep(3, 12)], ['point', 9, 'open', rep(3, 5)]])]);
+    q('.pr-area-row[data-k="range"]').click(); await new Promise(r => setTimeout(r, 120));
+    L.push(`faded: Range ${txt(q('.pr-area-row[data-k="range"] .pr-area-v'))} | ${txt(q('#pr-area-range .pr-ao:nth-child(3) p'))}`);
+    L.push(`next up faded: ${txt(q('#pr-next p'))}`); return L; });
+  await shot('practice-chart-faded');
+  await step(async () => { const q = s => document.querySelector(s), qa = s => [...document.querySelectorAll(s)], txt = e => e ? e.textContent.replace(/\s+/g, ' ').trim() : null, L = [];
+    const old = mk('x', 35, [['point', 6, 'open', rep(3, 15)], ['point', 9, 'open', rep(3, 9)]]), cur = mk('x', 0, [['point', 6, 'open', [5, 5, 5, ...rep(3, 12)]]]);
+    await show([cur, old]); const withOld = !!q('.pr-c-old');
+    L.push(`change: ${txt(q('.pr-area-row[data-k="pointing"] .pr-area-d'))}`);
+    L.push(`legend: ${qa('.pr-lg span').map(txt).join(',')}`);
+    await show([cur]); L.push(`4 weeks ago: outline ${withOld} | outline ${!!q('.pr-c-old')}`);
+    await show(full());
+    // the level lines: the top spoke's point sits at 60, 70 and 85 of the radius (centre 172, radius 112)
+    const lv = k => { const pg = q(`.pr-c-lv[data-lv="${k}"]`); const [x, y] = pg.getAttribute('points').split(' ')[0].split(',').map(Number); return Math.round((172 - y) / 112 * 100); };
+    const cols = new Set(qa('.pr-c-lv').map(e => getComputedStyle(e).stroke));
+    L.push(`levels: club 60 ${lv('club') === 60} | regional 70 ${lv('regional') === 70} | national 85 ${lv('national') === 85} | colours ${cols.size} | empty chart outlines 3`);
+    L.push(`next up lowest: ${txt(q('#pr-next p'))}`);
+    L.push(`bar ticks: ${qa('.pr-area-row').filter(r => r.querySelectorAll('.pr-tick').length === 3).length} rows × ${[...q('.pr-area-row').querySelectorAll('.pr-tick')].map(t => parseInt(t.style.left)).join(',')}`);
+    q('.pr-area-row[data-k="pointing"]').click(); await new Promise(r => setTimeout(r, 120));
+    L.push(`area open: ${qa('#pr-area-pointing h4').map(txt).join(',')} | buttons ${qa('#pr-area-pointing a.btn').map(txt).join(',')}`);
+    L.push(`screen reader: areas list ${qa('.pr-areas [role="listitem"]').length} rows | chart aria-label ${['Pointing', 'Shooting', 'Carreau', 'Range', 'Versatility', 'Consistency', 'Pressure', 'Tactics'].every(n => q('svg.pr-chart').getAttribute('aria-label').includes(n))}`);
+    return L; });
+  await shot('practice-chart-full');
+  await step(async () => { const q = s => document.querySelector(s), qa = s => [...document.querySelectorAll(s)], txt = e => e ? e.textContent.replace(/\s+/g, ' ').trim() : null, L = [];
+    const d = document.createElement('div'), nx = (k, v) => { d.innerHTML = window.__carreau.prAreaDetail(k, { value: v }, null); return txt(d.querySelector('.pr-next-lv')); };
+    L.push(`next level: ${nx('shooting', 58)} | ${nx('pressure', 66)} | ${nx('pointing', 72)} | ${nx('consistency', 88)}`);
+    q('.pr-lg[data-k="regional"]').click(); await new Promise(r => setTimeout(r, 120));
+    L.push(`hide regional: outline ${!!q('.pr-c-lv[data-lv="regional"]')} | dimmed ${q('.pr-lg[data-k="regional"]').classList.contains('off')}`);
+    return L; });
+  await p.reload(); await p.waitForTimeout(300); await setup();
+  await step(async () => { const q = s => document.querySelector(s), L = [];
+    await show([mk('the30', 1, [['point', 6, 'open', rep(5, 15)]])]); L.push(`after reload: outline ${!!q('.pr-c-lv[data-lv="regional"]')}`);
+    q('.pr-lg[data-k="regional"]').click(); await new Promise(r => setTimeout(r, 120)); return L; });
+  await step(async () => { const q = s => document.querySelector(s), qa = s => [...document.querySelectorAll(s)], txt = e => e ? e.textContent.replace(/\s+/g, ' ').trim() : null, L = [];
+    const t = (days, total) => Object.assign(mk('the30', days, [['point', 6, 'open', rep(1, 30)]]), { total, max: 150 });
+    await show([t(16, 112), t(20, 105), t(25, 118), t(30, 100)]);
+    L.push(`check-up nudge: 16 days ${/Your last The 30 was 16 days ago\./.test(txt(q('.pr-nudge')))}`);
+    L.push(`the30: ${txt(q('.pr-t30-row span'))} | ${txt(q('.pr-t30-row span:nth-child(2)'))} | sparkline points ${q('.pr-spark polyline').getAttribute('points').split(' ').length}`);
+    const many = Array.from({ length: 13 }, (_, i) => mk('point-ladder', i, [['point', 6, 'open', rep(3, 15)]]));
+    await show(many); const r1 = qa('.pr-rec').length; q('[data-act="pr-more"]').click(); await new Promise(r => setTimeout(r, 120));
+    L.push(`recent: rows ${r1} | show more ${qa('.pr-rec').length}`);
+    L.push(`phone 390: no sideways scroll ${document.documentElement.scrollWidth <= innerWidth} | rows 44px ${qa('.pr-area-row, .pr-rec, .pr-lg, #pr-linked .btn').every(e => e.getBoundingClientRect().height >= 44)}`);
+    const sid = many[0].id; q(`.pr-rec[href="#practice.s.${sid}"]`).click(); await new Promise(r => setTimeout(r, 250));
+    const ro = !!q('#pr-sum') && !q('#pr-status') && !q('[data-act="pr-again"]');
+    q('[data-act="pr-del"]').click(); await new Promise(r => setTimeout(r, 80)); q('[data-act="pr-del-yes"]').click(); await new Promise(r => setTimeout(r, 250));
+    L.push(`saved summary: hash #practice.s.${sid === 'sv' + sid.slice(2) ? '<sid>' : sid} | read only ${ro} | delete ${window.__dels[0] === sid && location.hash === '#practice'}`);
+    return L; });
+  // screenshots: a full chart with an area open, and the desktop
+  await p.evaluate(async () => { await show(full()); document.querySelector('.pr-area-row[data-k="shooting"]').click(); await new Promise(r => setTimeout(r, 150)); });
+  await shot('practice-chart-area');
+  await p.setViewportSize({ width: 1280, height: 900 }); await p.waitForTimeout(150); await p.screenshot({ path: 'test-results/practice-chart-desktop.png', fullPage: true });
+  console.log('errs', JSON.stringify(errs)); await b.close();
+})();

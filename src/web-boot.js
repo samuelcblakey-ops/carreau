@@ -962,8 +962,21 @@ S.practice = {
     catch (e) { if (e?.code !== "permission-denied" || !(await getDocFromServer(ref).then(x => x.exists(), () => false))) throw e; }
     return { id: ref.id };
   },
-  async del(sid) { await deleteDoc(doc(FB.db, "players", PRACTICE.pid, "sessions", sid)); }
+  async del(sid) { await deleteDoc(doc(FB.db, "players", PRACTICE.pid, "sessions", sid)); },
+  // the linked player's sessions, newest first, live while #practice is open (practice-chart); null until the first answer
+  sessions() {
+    if (!PRACTICE.pid || !FB) return [];
+    if (!PSESS.unsub || PSESS.pid !== PRACTICE.pid) {
+      PSESS.unsub?.(); PSESS.pid = PRACTICE.pid; PSESS.list = null;
+      PSESS.unsub = onSnapshot(query(collection(FB.db, "players", PRACTICE.pid, "sessions"), orderBy("at", "desc"), limit(200)), snap => {
+        PSESS.list = snap.docs.map(d => { const x = d.data({ serverTimestamps: "estimate" }); return Object.assign(x, { id: d.id, at: x.at?.toMillis?.() || Date.now() }); }); S.practicePaint?.();
+      }, e => { console.warn("my game sessions", e?.code || e); PSESS.list = []; S.practicePaint?.(); });
+    }
+    return PSESS.list;
+  },
+  stopSessions() { PSESS.unsub?.(); PSESS.unsub = null; PSESS.list = null; PSESS.pid = ""; }
 };
+const PSESS = { list: null, unsub: null, pid: "" };
 
 function watchRole() {
   unsubRole?.(); unsubRole = null; unsubCodes?.(); unsubCodes = null; unsubTeamCodes?.(); unsubTeamCodes = null; unsubLiveCode?.(); unsubLiveCode = null;

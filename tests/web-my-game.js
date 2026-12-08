@@ -15,10 +15,11 @@ const { chromium } = require('playwright'); const fs = require('fs'), path = req
   const AD = await mk('admin', 1100); await AD.goto(W + '#admin'); await w(2500); await AD.evaluate(e => window.__testGoogle(e), ADMIN); await w(3000);
   await AD.fill('#pc-name', 'Test Player'); await AD.click('[data-act="pc-make"]'); await w(1500);
   const code = await text(AD, '#pc-made-code');
+  await AD.evaluate(() => window.__testSetSite({ practice: false })); await w(500); // My game starts off, whatever an earlier test left
 
   // a player's phone
   const D = await mk('player', 390); await D.goto(W + '#practice'); await w(3500);
-  log('switched off:', await text(D, '#pr-box'), '| form', await has(D, '#pr-code'));
+  log('switched off:', await text(D, '#pr-off'), '| form', await has(D, '#pr-code'), '| landing', await has(D, '#pr-landing'));
   await AD.click('[data-act="pc-switch"]'); await w(2000);
   log('entry screen:', await has(D, '#pr-entry'), '| box 16px', await D.$eval('#pr-code', e => getComputedStyle(e).fontSize === '16px'));
   await D.click('[data-act="pr-link"]'); await w(500); log('empty:', await text(D, '#pr-err'));
@@ -51,6 +52,7 @@ const { chromium } = require('playwright'); const fs = require('fs'), path = req
   const DK = await mk('desktop', 1100); await DK.goto(W + '#practice'); await w(3500); await DK.screenshot({ path: 'test-results/my-game-entry-desktop.png' });
   await DK.fill('#pr-code', code2); await DK.click('[data-act="pr-link"]'); await w(1500); await DK.screenshot({ path: 'test-results/my-game-linked-desktop.png' });
   log('desktop linked:', await text(DK, '#pr-linked h3'));
+  await AD.evaluate(() => window.__testSetSite({ practice: false })); await w(500); // put the switch back for later tests
   log('errs', JSON.stringify(errs));
   await b.close();
 })();

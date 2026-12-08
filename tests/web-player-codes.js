@@ -13,6 +13,9 @@ const { chromium } = require('playwright'); const fs = require('fs'), path = req
 
   // admin
   const AD = await mk('admin'); await AD.goto(W + '#admin'); await w(2500); await AD.evaluate(e => window.__testGoogle(e), ADMIN); await w(3000);
+  // the emulators are shared: codes and players another test made (web-my-game, web-practice-*) would fill the list, and My game starts off
+  await AD.evaluate(async () => { const R = window.__testRaw, ops = [...(await R.list('playercodes')).map(c => ['del', 'playercodes/' + c]), ...(await R.list('players')).map(p => ['del', 'players/' + p])]; if (ops.length) await R.batch(ops); await window.__testSetSite({ practice: false }); });
+  await AD.reload(); await w(3500);
   const panel = await text(AD, '#adm-practice');
   log('admin panel: My game', panel.startsWith('My game'), '| switch', (await AD.isChecked('[data-act="pc-switch"]')) ? 'on' : 'off', '| list empty', panel.includes('No player codes yet.'));
   await AD.click('[data-act="pc-make"]'); await w(800);
