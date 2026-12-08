@@ -523,6 +523,19 @@ S.extraAction = async (act, a) => {
     catch (e) { console.error(e); toast("That change didn't save."); }
     return;
   }
+  if (act === "pc-switch") {
+    const on = SITE.practice !== true;
+    try { await setDoc(doc(FB.db, "config", "site"), { practice: on, updated: Date.now() }, { merge: true }); }
+    catch (e) { console.error(e); toast("That setting didn't save."); render(); }
+    return;
+  }
+  if (act === "pc-make") { await makePlayerCode(); return; }
+  if (act === "pc-new") { await makePlayerCode(a.dataset.code); return; }
+  if (act === "pc-revoke" || act === "pc-restore") {
+    try { await updateDoc(doc(FB.db, "playercodes", a.dataset.code), { revoked: act === "pc-revoke" }); }
+    catch (e) { console.error(e); toast("That change didn't save."); }
+    return;
+  }
   if (act === "team-links-make") { await makeTeamCodes(S.tid); return; }
   if (act === "team-qr") {
     const id = a.dataset.id; if (S.teamQr === id) { S.teamQr = null; render(); return; }
@@ -855,6 +868,79 @@ function orgAdminPanel() {
         ${noteEdit("codes", c.code)}</div>`; }).join("")}
     </div>`;
 }
+// admin: My game player codes (player-codes). playercodes/{code} = { id, name, at, revoked }; players/{pid} = { name, at }
+let unsubPlayerCodes = null; const PCODES = { list: null, made: null, err: "" };
+const newPlayerId = () => "p" + newOrgId().slice(1);
+function watchPlayerCodes() {
+  if (unsubPlayerCodes || !isAdmin() || !FB) return;
+  unsubPlayerCodes = onSnapshot(query(collection(FB.db, "playercodes"), limit(500)), s => { PCODES.list = s.docs.map(d => ({ code: d.id, ...d.data() })); if (S.overlayView) render(); },
+    e => { console.error(e); PCODES.list = []; });
+}
+async function makePlayerCode(old) {
+  let name, id;
+  if (old) { const c = (PCODES.list || []).find(x => x.code === old); if (!c) return; name = c.name; id = c.id; }
+  else { name = (document.getElementById("pc-name")?.value || "").trim().slice(0, 40); if (!name) { PCODES.err = "Enter the player's name first."; render(); document.getElementById("pc-name")?.focus(); return; } id = newPlayerId(); }
+  const code = newCode(), now = Date.now(), b = writeBatch(FB.db);
+  b.set(doc(FB.db, "playercodes", code), { id, name, at: now, revoked: false });
+  if (old) b.update(doc(FB.db, "playercodes", old), { revoked: true }); else b.set(doc(FB.db, "players", id), { name, at: now });
+  try { await b.commit(); PCODES.made = { code, name }; PCODES.err = ""; if (!old) { const el = document.getElementById("pc-name"); if (el) el.value = ""; } render(); }
+  catch (e) { console.error(e); toast("That change didn't save."); }
+}
+function playerAdminPanel() {
+  watchPlayerCodes();
+  const on = SITE.practice === true, list = (PCODES.list || []).slice().sort((a, b) => (b.at || 0) - (a.at || 0)), m = PCODES.made;
+  const msg = m ? trAround("Your SN Pétanque player code is {x}. Open snpetanque.com/#practice and enter it to start your player profile.", m.code) : "";
+  return `<div class="panel stack" id="adm-practice">
+      <div class="spread"><h3>My game</h3><span class="pill ${on ? "playing" : ""}">${on ? "On" : "Off"}</span></div>
+      <p class="muted">Players track their practice and build a player profile. Each player needs a player code from you.</p>
+      <label class="chk"><input type="checkbox" data-act="pc-switch" ${on ? "checked" : ""}> My game is on</label>
+      <div class="row" style="flex-wrap:wrap;gap:6px"><input id="pc-name" maxlength="40" autocomplete="off" placeholder="Player's name" aria-label="Player's name" style="max-width:320px;font-size:16px"><button class="btn primary" data-act="pc-make">Make a code</button></div>
+      ${PCODES.err ? `<div class="notice" id="pc-err">${esc(PCODES.err)}</div>` : ""}
+      ${m ? `<div class="notice stack" style="gap:8px" id="pc-made">
+        <div>${trAround("Code for {x}:", `<b data-notr>${esc(m.name)}</b>`)}</div>
+        <div data-notr style="font-size:28px;font-weight:700;letter-spacing:.14em" id="pc-made-code">${esc(m.code)}</div>
+        <input type="hidden" id="pc-code-val" value="${esc(m.code)}">
+        <div><button class="btn" data-act="copy" data-target="pc-code-val">Copy code</button></div>
+        <textarea id="pc-msg" readonly rows="3" style="font-size:16px;width:100%;box-sizing:border-box">${msg}</textarea>
+        <div><button class="btn" data-act="copy" data-target="pc-msg">Copy message</button></div></div>` : ""}
+      <h3 style="margin-top:8px">Player codes</h3>
+      ${PCODES.list === null ? `<p class="small muted">Loading…</p>` : !list.length ? `<p class="small muted">No player codes yet.</p>` : list.map(c => `<div class="erow">
+        <div class="who"><b data-notr>${esc(c.name || "")}</b><span class="small muted"><span data-notr style="letter-spacing:.08em">${esc(c.code)}</span> · ${when(c.at)}</span></div>
+        <span class="pill ${c.revoked ? "" : "playing"}">${c.revoked ? "Revoked" : "Active"}</span>
+        ${c.revoked ? `<button class="btn sm" data-act="pc-restore" data-code="${esc(c.code)}">Restore</button>` : `<button class="btn sm danger" data-act="pc-revoke" data-code="${esc(c.code)}">Revoke</button><button class="btn sm" data-act="pc-new" data-code="${esc(c.code)}">New code</button>`}</div>`).join("")}
+    </div>`;
+}
+document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.id === "pc-name") { e.preventDefault(); document.querySelector('[data-act="pc-make"]')?.click(); } });
+
+// My game page (my-game-page): this device's link to a player (playerdev/{uid} = { code, at }), checked once per page open:
+// the device's own doc, then the code, then the profile. A refused profile read means the code was revoked or replaced.
+const PRACTICE = { checked: false, loading: true, name: "", revoked: false };
+async function practiceProfile(id) {
+  try { const p = await getDocFromServer(doc(FB.db, "players", id)); PRACTICE.name = p.exists() ? p.data().name || "" : ""; PRACTICE.revoked = !p.exists(); }
+  catch (e) { if (e?.code !== "permission-denied") throw e; PRACTICE.name = ""; PRACTICE.revoked = true; }
+}
+async function practiceCheck() {
+  if (PRACTICE.checked || !FB || !AUTH.user) return; PRACTICE.checked = true;
+  try {
+    const d = await getDocFromServer(doc(FB.db, "playerdev", AUTH.user.uid));
+    if (d.exists()) {
+      const c = await getDocFromServer(doc(FB.db, "playercodes", String(d.data().code || "-"))).catch(() => null);
+      if (c?.exists() && c.data().revoked !== true && c.data().id) await practiceProfile(c.data().id); else PRACTICE.revoked = true;
+    }
+  } catch (e) { console.warn("my game", e?.code || e); }
+  PRACTICE.loading = false; S.practicePaint?.();
+}
+S.practice = {
+  state: () => { practiceCheck(); return { loading: !SITE.loaded || PRACTICE.loading, on: SITE.practice === true, name: PRACTICE.name, revoked: PRACTICE.revoked }; },
+  async link(code) {
+    const fail = e => { const err = new Error("link"); err.code = e?.code === "permission-denied" || e?.code === "invalid-argument" ? "bad" : "net"; return err; };
+    let c; try { c = await getDocFromServer(doc(FB.db, "playercodes", code)); } catch (e) { throw fail(e); }
+    if (!c.exists() || c.data().revoked === true) throw fail({ code: "permission-denied" });
+    try { await setDoc(doc(FB.db, "playerdev", AUTH.user.uid), { code, at: serverTimestamp() }); } catch (e) { throw fail(e); }
+    try { await practiceProfile(c.data().id); } catch (e) { throw fail(e); }
+  },
+  async unlink() { await deleteDoc(doc(FB.db, "playerdev", AUTH.user.uid)); PRACTICE.name = ""; PRACTICE.revoked = false; }
+};
 
 function watchRole() {
   unsubRole?.(); unsubRole = null; unsubCodes?.(); unsubCodes = null; unsubTeamCodes?.(); unsubTeamCodes = null; unsubLiveCode?.(); unsubLiveCode = null;
@@ -1107,6 +1193,7 @@ function adminView() {
       <div><button class="btn ${SITE.openTesting ? "" : "primary"}" data-act="open-testing" data-on="${SITE.openTesting ? "0" : "1"}">${SITE.openTesting ? "Turn open testing off" : "Turn open testing on"}</button></div>
     </div>
     ${orgAdminPanel()}
+    ${playerAdminPanel()}
     <div class="panel stack">
       <div class="spread"><h3>Team score entry <span class="small muted">beta</span></h3><span class="pill ${SITE.teamScoring ? "playing" : ""}">${SITE.teamScoring === true ? "Everyone" : SITE.teamScoring === "admin" ? "Admin only" : "Off"}</span></div>
       <p class="muted">${SITE.teamScoring === true ? "Every organiser can choose, in a competition's Setup, to let teams enter scores on their phones with the other team confirming." : SITE.teamScoring === "admin" ? "Only you see the Score entry choice in Setup (on any competition you open while signed in here). Teams can only submit scores on competitions you switched on; other organisers can't turn it on." : "Hidden from everyone. Each team gets a link; the other team confirms the score; disputes come to the organiser."}</p>
@@ -1378,6 +1465,7 @@ function watchSite() {
     SITE.openTesting = d.exists() ? d.data().openTesting !== false : true; SITE.teamScoring = d.exists() ? (d.data().teamScoring === true ? true : d.data().teamScoring === "admin" ? "admin" : false) : false; SITE.teamComps = d.exists() ? (d.data().teamScoringComps || {}) : {}; SITE.streaming = d.exists() ? (d.data().streaming === true ? true : d.data().streaming === "admin" ? "admin" : false) : false;
     SITE.calendarEntry = d.exists() ? (d.data().calendarEntry === true ? true : d.data().calendarEntry === "admin" ? "admin" : false) : false;
     SITE.featuredMoved = d.exists() ? (d.data().featuredMoved || null) : null;
+    SITE.practice = d.exists() ? d.data().practice === true : false; // My game (player-codes): plain on/off
     SITE.cleanupAuto = d.exists() ? d.data().cleanupAuto === true : false; SITE.cleanupLast = d.exists() ? (d.data().cleanupLast || null) : null; SITE.loaded = true;
     autoCleanup(); moveToFeatured();
     if (was !== SITE.openTesting || wasLogin !== SITE.organiserLogin) startWatching();
@@ -1425,7 +1513,7 @@ async function handleHash() {
       catch (e) { console.warn("organiser link", e?.code || e); toast("That organiser link didn't work. Ask for a new one."); }
       if (S.calPage) { S.calPage.deepFor = null; S.calPage.mine = null; S.calPage.codes = {}; }
     }
-    if (lr.view === "streams" || lr.view === "hof" || lr.view === "cal") { liveWatch(); render(); return; }
+    if (lr.view === "streams" || lr.view === "hof" || lr.view === "cal" || lr.view === "practice") { liveWatch(); render(); return; }
     if (lr.code) { history.replaceState(null, "", location.hash.replace("." + lr.code, "")); S.pendingLiveJoin = { tid: lr.tid, code: lr.code }; }
     if (lr.tid !== S.tid) { S.tid = lr.tid; S.matches = {}; restart(); } else if (S.pendingLiveJoin) watchRole();
     liveWatch(); render(); return;
