@@ -17,6 +17,8 @@ const fs = require('fs'), path = require('path');
   const step = f => p.evaluate(f).then(L => { L.forEach(l => console.log(l)); }, e => console.log('ERROR ' + e.message));
   const shot = async name => { for (const t of ['light', 'dark']) { await p.evaluate(t => { document.documentElement.dataset.theme = t; }, t); await p.waitForTimeout(80); await p.screenshot({ path: `test-results/${name}-${t}.png`, fullPage: true }); }
     await p.evaluate(() => { document.documentElement.dataset.theme = 'light'; }); };
+  // the smooth scroll takes longer the further it goes: wait until the page stops moving (at most 4 s)
+  const settle = () => p.evaluate(async () => { let y = -1; for (let i = 0; i < 40 && scrollY !== y; i++) { y = scrollY; await new Promise(r => setTimeout(r, 100)); } });
   const inView = id => p.evaluate(id => { const r = document.getElementById(id).getBoundingClientRect(); return r.top >= -2 && r.top < innerHeight / 2; }, id);
 
   // not linked, switched on
@@ -39,9 +41,9 @@ const fs = require('fs'), path = require('path');
   await step(() => { const L = [], d = document.querySelector('#pr-area-carreau'), txt = e => e ? e.textContent.replace(/\s+/g, ' ').trim() : null;
     const yours = [...d.querySelectorAll('.pr-ao')].find(x => x.querySelector('h4').textContent === 'Yours');
     L.push(`open Carreau: ${txt(yours.querySelector('p'))} | ${txt(d.querySelector('.pr-next-lv'))} | buttons ${[...d.querySelectorAll('a.btn')].map(txt).join(',')}`); return L; });
-  await p.evaluate(() => scrollTo(0, 0)); await p.click('#pr-hero [data-to="pr-get"]'); await p.waitForTimeout(900);
+  await p.evaluate(() => scrollTo(0, 0)); await p.click('#pr-hero [data-to="pr-get"]'); await p.waitForTimeout(150); await settle();
   console.log(`enter your player code: scrolled ${await inView('pr-get')} | focused ${await p.evaluate(() => document.activeElement?.id)}`);
-  await p.evaluate(() => scrollTo(0, 0)); await p.click('#pr-hero [data-to="pr-sessions"]'); await p.waitForTimeout(900);
+  await p.evaluate(() => scrollTo(0, 0)); await p.click('#pr-hero [data-to="pr-sessions"]'); await p.waitForTimeout(150); await settle();
   console.log(`see the sessions: scrolled ${await inView('pr-sessions')} | cards ${await p.evaluate(() => document.querySelectorAll('#pr-sessions a.pr-card').length)}`);
   console.log(await p.evaluate(() => { const n = window.__carreau.PRACTICE.length, l = document.querySelector('#pr-how li p').textContent.trim(); return `step 1: ${l.split(',')[0]}, most of them 30 boules | count from the data ${l.startsWith(n + ' sessions')} | cards ${document.querySelectorAll('#pr-sessions a.pr-card').length === n}`; }));
   console.log(await p.evaluate(() => { const ps = [...document.querySelectorAll("#pr-how li p")].map(e => e.textContent.trim()), t = [...document.querySelectorAll(".pr-tip p")].map(e => e.textContent).find(x => x.includes("check-up")) || ""; return `step 2: ${(ps[1] || "").split(". ")[0]}.\ncheck-up: ${(t.match(/its score out of \d+/) || [""])[0]}`; })); // pass or fail (practice-pass-fail)
@@ -51,7 +53,7 @@ const fs = require('fs'), path = require('path');
   await p.evaluate(() => { location.hash = '#practice.point-ladder'; }); await p.waitForTimeout(300);
   await step(() => { const L = [], b = document.querySelector('#pr-start'); L.push(`guide not linked: ${b.textContent.trim()}`); return L; });
   await shot('practice-landing-guide');
-  await p.click('#pr-start'); await p.waitForTimeout(1000);
+  await p.click('#pr-start'); await p.waitForTimeout(300); await settle();
   console.log(`  goes to code box ${await p.evaluate(() => location.hash === '#practice' && !!document.querySelector('#pr-code'))} ${await inView('pr-get')}`);
   await p.fill('#pr-code', 'ABCD1234'); await p.click('[data-act="pr-link"]'); await p.waitForTimeout(500);
   await step(() => { const L = [], b = document.querySelector('#pr-start'); L.push(`link then back to guide: hash ${location.hash} | Start session ${!!b && b.textContent.trim() === 'Start session'}`); return L; });
