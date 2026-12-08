@@ -838,7 +838,7 @@ function loginView() {
       ${ORG.err ? `<div class="notice">${esc(ORG.err)}</div>` : ""}
       <div><button class="btn primary" data-act="org-login" ${ORG.busy ? "disabled" : ""}>${ORG.busy ? "Checking…" : "Log in"}</button></div>
       <p class="small muted">Just following a competition? You don't need a code: open the link the organiser sent you.</p>
-      ${ORG_HELP.wa ? `<div class="stack org-need" style="gap:6px"><b>Need a code?</b><div class="row" style="align-items:center"><a class="btn" href="https://wa.me/${ORG_HELP.wa}" target="_blank" rel="noopener"><span>Message SN Pétanque on WhatsApp</span></a><span class="small muted" data-notr>${esc(ORG_HELP.show)}</span></div></div>` : ""}
+      ${ORG_HELP.wa ? `<div class="stack org-need" style="gap:6px"><b>Need a code?</b><div class="row" style="align-items:center"><a class="btn" href="https://wa.me/${ORG_HELP.wa}" target="_blank" rel="noopener" style="color:inherit;text-decoration:none"><span>Message SN Pétanque on WhatsApp</span></a><span class="small muted" data-notr>${esc(ORG_HELP.show)}</span></div></div>` : ""}
     </div></div>`;
 }
 document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.id === "org-code") { e.preventDefault(); document.querySelector('[data-act="org-login"]')?.click(); } });
