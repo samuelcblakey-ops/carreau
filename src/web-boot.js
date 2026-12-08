@@ -928,9 +928,9 @@ document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.id
 
 // My game page (my-game-page): this device's link to a player (playerdev/{uid} = { code, at }), checked once per page open:
 // the device's own doc, then the code, then the profile. A refused profile read means the code was revoked or replaced.
-const PRACTICE = { checked: false, loading: true, name: "", revoked: false };
+const PRACTICE = { checked: false, loading: true, name: "", revoked: false, pid: "" };
 async function practiceProfile(id) {
-  try { const p = await getDocFromServer(doc(FB.db, "players", id)); PRACTICE.name = p.exists() ? p.data().name || "" : ""; PRACTICE.revoked = !p.exists(); }
+  try { const p = await getDocFromServer(doc(FB.db, "players", id)); PRACTICE.name = p.exists() ? p.data().name || "" : ""; PRACTICE.revoked = !p.exists(); PRACTICE.pid = p.exists() ? id : ""; }
   catch (e) { if (e?.code !== "permission-denied") throw e; PRACTICE.name = ""; PRACTICE.revoked = true; }
 }
 async function practiceCheck() {
@@ -945,7 +945,7 @@ async function practiceCheck() {
   PRACTICE.loading = false; S.practicePaint?.();
 }
 S.practice = {
-  state: () => { practiceCheck(); return { loading: !SITE.loaded || PRACTICE.loading, on: SITE.practice === true, name: PRACTICE.name, revoked: PRACTICE.revoked }; },
+  state: () => { practiceCheck(); return { loading: !SITE.loaded || PRACTICE.loading, on: SITE.practice === true, name: PRACTICE.name, revoked: PRACTICE.revoked, pid: PRACTICE.pid }; },
   async link(code) {
     const fail = e => { const err = new Error("link"); err.code = e?.code === "permission-denied" || e?.code === "invalid-argument" ? "bad" : "net"; return err; };
     let c; try { c = await getDocFromServer(doc(FB.db, "playercodes", code)); } catch (e) { throw fail(e); }
@@ -953,7 +953,16 @@ S.practice = {
     try { await setDoc(doc(FB.db, "playerdev", AUTH.user.uid), { code, at: serverTimestamp() }); } catch (e) { throw fail(e); }
     try { await practiceProfile(c.data().id); } catch (e) { throw fail(e); }
   },
-  async unlink() { await deleteDoc(doc(FB.db, "playerdev", AUTH.user.uid)); PRACTICE.name = ""; PRACTICE.revoked = false; }
+  async unlink() { await deleteDoc(doc(FB.db, "playerdev", AUTH.user.uid)); PRACTICE.name = ""; PRACTICE.revoked = false; PRACTICE.pid = ""; },
+  // a finished practice session (practice-logger): players/{pid}/sessions/{sid}, written once. The id is made on the phone, so
+  // saving again (after a reload, or when the first try did reach the server) finds the session there instead of a second copy.
+  async save(d, sid) {
+    const ref = sid ? doc(FB.db, "players", PRACTICE.pid, "sessions", sid) : doc(collection(FB.db, "players", PRACTICE.pid, "sessions"));
+    try { await setDoc(ref, Object.assign({}, d, { at: serverTimestamp() })); } // "at" is the server's time
+    catch (e) { if (e?.code !== "permission-denied" || !(await getDocFromServer(ref).then(x => x.exists(), () => false))) throw e; }
+    return { id: ref.id };
+  },
+  async del(sid) { await deleteDoc(doc(FB.db, "players", PRACTICE.pid, "sessions", sid)); }
 };
 
 function watchRole() {
