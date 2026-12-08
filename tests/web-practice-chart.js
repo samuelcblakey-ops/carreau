@@ -20,7 +20,7 @@ const { chromium } = require('playwright'); const fs = require('fs'), path = req
   await D.evaluate(async () => { const r = d => ({ k: 'point', d, sit: 'open', tech: '', p: false, scene: '', b: [5, 3, 3].map(s => ({ s, x: null, y: null })) });
     await window.__carreau.S.practice.save({ sc: 'point-ladder', v: 1, start: Date.now() - 6e5, at: null, surface: '', total: 55, max: 75, rounds: [6, 6, 7, 8, 8].map(r) }, 'sCHART000001'); }); // 15 boules at 6–8 m: enough for Pointing
   await w(2000);
-  log('chart after save: Pointing value', /^\d+$/.test(await text(D, '.pr-area-row[data-k="pointing"] .pr-area-v')), '| recent', (await D.$$('.pr-rec')).length);
+  log('chart after save: Pointing value', /^~\d+\s*rough$/i.test(await text(D, '.pr-area-row[data-k="pointing"] .pr-area-v')), '| recent', (await D.$$('.pr-rec')).length); // 15 boules: rough (practice-chart-confidence)
   await D.reload(); await w(4000);
   log('after reload: recent', (await D.$$('.pr-rec')).length);
   await D.click('.pr-rec'); await w(800); await D.click('[data-act="pr-del"]'); await w(200); await D.click('[data-act="pr-del-yes"]'); await w(2000);
