@@ -192,5 +192,20 @@ const { chromium } = require('playwright');
   await p.screenshot({ path: process.env.OUT + '/pick-howto-fr-390.png', fullPage: true });
   await p.evaluate(() => { document.querySelector('.pk-how').open = false; }); await p.waitForTimeout(100);
   await p.screenshot({ path: process.env.OUT + '/pick-howto-closed-390.png' });
+  // pick-game-finished: once every round's picks have closed, a visitor who hasn't joined gets no join form
+  console.log((await p.evaluate(async () => {
+    const C = window.__carreau, S = C.S, w = ms => new Promise(r => setTimeout(r, ms)), q = s => document.querySelector(s), r = [];
+    const txt = el => (el?.textContent || '').replace(/\s+/g, ' ').trim();
+    q('[data-lang="en"]')?.click(); await w(150);
+    const c = C.T(); S.pickGame.st.me = null;
+    c.pickClose = { ...c.pickClose, q4: Date.now() + 60e3 }; q('[data-tab="pick"]').click(); await w(60);
+    r.push('final still open: join form ' + !!q('#pk-join-form') + ' | over ' + !!q('.pk-over'));
+    c.pickClose = { ...c.pickClose, q4: Date.now() - 1000 }; q('[data-tab="pick"]').click(); await w(60);
+    r.push('all closed: join form ' + !!q('#pk-join-form') + ' | ' + txt(q('.pk-over')) + ' | leaderboard ' + !!q('.pk-board'));
+    q('[data-lang="fr"]').click(); await w(150); r.push('all closed fr: ' + txt(q('.pk-over')));
+    q('[data-lang="en"]').click(); await w(150);
+    return r;
+  })).join('\n'));
+  await p.screenshot({ path: process.env.OUT + '/pick-finished-390.png', fullPage: true });
   console.log('errs', errs); await b.close();
 })();
