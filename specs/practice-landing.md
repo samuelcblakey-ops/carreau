@@ -1,6 +1,6 @@
 # My game: a landing page that explains how it works, with a sample chart
 
-- **Status:** ready to build (Sam, 8 Dec 2026, 15:47: "let's make the practice tool its own landing page that explains how it works, provides sample graph overlay and drills into how you improve"; 16:18: the sample chart also shows the gold "National player" line from specs/practice-chart.md)
+- **Status:** ready to build (Sam, 8 Dec 2026, 15:47: "let's make the practice tool its own landing page that explains how it works, provides sample graph overlay and drills into how you improve"; 16:18 and 16:54: the sample chart also shows the three level lines from specs/practice-chart.md: Top club player 60, Regional champion 70, National champion 85)
 - **Size:** one pull request.
 - **Touches:**
   - src/carreau.html: the not-linked view of #practice (`practiceBoxHtml`, `renderPracticePage`), a new `#practice.how` view, the guides from specs/practice-library.md (open to everyone; the Start button when not linked), new `prLandingHtml`, `prSampleChart`, `prLoopHtml`, `prFaqHtml`, their styles
@@ -41,7 +41,7 @@ Phone first: one column, 390 px with no sideways scroll, controls 44 px or more,
 
 **3. Your player chart (sample)**
 - heading "Your player chart", line: "Here's an example: a player after a month of practice. Tap an area to see what it means."
-- the radar from specs/practice-chart.md with this **example** data, all three shapes drawn: Now, 4 weeks ago, and the gold **National player** outline at 85 (from `PRACTICE_NATIONAL`), with the same toggle legend "Now" / "4 weeks ago" / "National player", the line "The gold line is a guide to a national-level player: about 85 in each area." and a small muted note under it: "Example data, not a real player."
+- the radar from specs/practice-chart.md with this **example** data, every shape drawn: Now, 4 weeks ago, and the three level lines (**Top club player** 60 in bronze, **Regional champion** 70 in blue, **National champion** 85 in gold, from `PRACTICE_LEVELS`), with the same toggle legend, the line "The coloured lines are guides: about 60 in each area for a top club player, 70 for a regional champion and 85 for a national champion." and a small muted note under it: "Example data, not a real player."
 
   | Area | Now | 4 weeks ago |
   |---|---|---|
@@ -54,13 +54,13 @@ Phone first: one column, 390 px with no sideways scroll, controls 44 px or more,
   | Pressure | 66 | 70 |
   | Tactics | — | — |
 
-- the areas list under it, exactly as on the hub (bar with its gold tick at 85, number, change, chevron), opening in place with **What it measures**, **How it's worked out**, the example's numbers ("72 now, 64 4 weeks ago"), **National player** ("85", "13 to go") and **To work on it** with buttons to the guides. Tactics shows "Coming soon".
+- the areas list under it, exactly as on the hub (bar with its three level ticks, number, change, chevron), opening in place with **What it measures**, **How it's worked out**, the example's numbers ("72 now, 64 4 weeks ago"), **Levels** ("Next: National champion, 13 to go.") and **To work on it** with buttons to the guides. Tactics shows "Coming soon".
 - Open **Pressure** by default on desktop only, as an example of a drop ("66 now, 70 4 weeks ago"): it shows that the chart tells you what slipped, not just what grew.
 
 **4. How you improve**
 - heading "How you improve", line: "My game turns practice into a loop."
 - four steps in a row on desktop, a column on phones, joined by arrows, with "↻ and round again" after the last:
-  1. **Your chart shows your lowest area.** "For the player above, that's Carreau: 50 short of the gold national line."
+  1. **Your chart shows your lowest area.** "For the player above, that's Carreau: 25 short of a top club player."
   2. **Next up suggests a session for it.** "Carreau hunt: 12 shots at 7 m where only a carreau counts."
   3. **You play it and log it.** "About 15 minutes. The guide tells you how to set it up."
   4. **Your chart updates.** "Next time you open My game, the shape has moved."
@@ -91,7 +91,7 @@ Phone first: one column, 390 px with no sideways scroll, controls 44 px or more,
 - image: `https://snpetanque.com/practice-share.png` (1200 × 630), `og:url` `https://snpetanque.com/practice`, `twitter:card` summary_large_image
 - a marker (e.g. `window.SN_PRACTICE = true`) so the page opens #practice when it has no hash of its own
 
-`public/practice-share.png`: the sample chart (now, 4 weeks ago and the gold national line) on the left, "My game" and "Practise with purpose." on the right, in the site's colours and fonts, with the SN Pétanque logo. Make it with a small Playwright script in tools/ (e.g. `tools/practice-share.js`) that screenshots a 1200 × 630 frame, and commit both the script and the PNG.
+`public/practice-share.png`: the sample chart (now, 4 weeks ago and the three level lines) on the left, "My game" and "Practise with purpose." on the right, in the site's colours and fonts, with the SN Pétanque logo. Make it with a small Playwright script in tools/ (e.g. `tools/practice-share.js`) that screenshots a 1200 × 630 frame, and commit both the script and the PNG.
 
 ## Not changing
 
@@ -121,10 +121,10 @@ Reuse the area texts, the session texts and the code-box texts that already exis
 **tests/app-practice-landing.js** (from disk), with fake website layers for each case (not linked and on; not linked and off; linked):
 
 - `landing: sections Practise with purpose.,How it works,Your player chart,How you improve,The sessions,Get started,Questions`
-- `sample chart: now true | 4 weeks ago true | national true | note Example data, not a real player.`
-- `sample legend: Now,4 weeks ago,National player | hide national: outline false`
+- `sample chart: now true | 4 weeks ago true | levels 60,70,85 | note Example data, not a real player.`
+- `sample legend: Now,4 weeks ago,Top club player,Regional champion,National champion | hide national: outline false`
 - `sample areas: rows 8 | Pointing 72 | change +8 | Pressure change −4`
-- `open Carreau: 35 now, 30 4 weeks ago | national 50 to go | buttons Carreau hunt,Shooting ladder`
+- `open Carreau: 35 now, 30 4 weeks ago | Next: Top club player, 25 to go. | buttons Carreau hunt,Shooting ladder`
 - `enter your player code: scrolled true | focused pr-code`
 - `see the sessions: scrolled true | cards 10`
 - `guide not linked: Enter your player code to log this | goes to code box true`

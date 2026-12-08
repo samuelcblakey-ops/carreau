@@ -1,6 +1,6 @@
 # My game: the player chart, with what each area means and what to practise next
 
-- **Status:** ready to build (Sam, 8 Dec 2026: "it's important we provide that info for the user so they can work on it"; 16:18: add a "national player" overlay at about 85 in a different colour)
+- **Status:** ready to build (Sam, 8 Dec 2026: "it's important we provide that info for the user so they can work on it"; 16:18: add a "national player" overlay at about 85 in a different colour; 16:54: make it three levels: National champion 85, Regional champion 70, Top club player 60)
 - **Size:** one pull request.
 - **Touches:**
   - src/carreau.html: the My game hub (`practiceBoxHtml` linked view), new chart functions (`prAreas`, `prChartSvg`, `prNextUp`, `prRecentHtml`, …), a read-only summary view for a saved session (reusing the logger's summary), their `data-act` handlers and styles
@@ -32,19 +32,28 @@ Phone first, 390 px with no sideways scroll, controls 44 px or more, full-contra
 - An eight-sided radar (the octagon), one spoke per area, in this order clockwise from the top: **Pointing, Shooting, Carreau, Range, Versatility, Consistency, Pressure, Tactics**. Rings at 25, 50, 75 and 100.
 - **Now:** a filled shape in the site's accent colour (about 25 % opacity fill, solid 2 px outline).
 - **4 weeks ago:** a dashed grey outline, drawn only when there's enough data for at least 3 areas then.
-- **National player** (Sam, 8 Dec, 16:18): a solid gold outline (the site's amber, 1.5 px, no fill) at **85 in every area**, Tactics included, drawn behind the other two shapes. It's a fixed guide to where a national-level player sits, not anyone's data. The values live in one constant, `PRACTICE_NATIONAL = { pointing: 85, shooting: 85, carreau: 85, range: 85, versatility: 85, consistency: 85, pressure: 85, tactics: 85 }`, so they can be tuned per area later without other changes. It shows even when the player has no sessions yet, as something to aim at.
-- **Legend under the chart**, one item per shape with its swatch: "Now", "4 weeks ago" (only when it's drawn) and "National player". Each item is a toggle button (44 px tall): tapping it hides or shows that shape, with the item dimmed while hidden. All three start on; the choice is remembered on the device.
+- **Three level lines** (Sam, 8 Dec, 16:18 and 16:54): solid outlines, 1.5 px, no fill, drawn behind the player's two shapes, the same in every area, Tactics included:
+  - **Top club player** at **60**, in bronze (a warm brown, e.g. `#A8692A`)
+  - **Regional champion** at **70**, in blue (e.g. `#378ADD`)
+  - **National champion** at **85**, in gold (the site's amber)
+
+  They're fixed guides to what each level looks like, not anyone's data. They live in one constant, so each level and each area can be tuned later without other changes:
+  `PRACTICE_LEVELS = [{ key: "club", name: "Top club player", colour, v: { pointing: 60, shooting: 60, carreau: 60, range: 60, versatility: 60, consistency: 60, pressure: 60, tactics: 60 } }, { key: "regional", name: "Regional champion", … 70 … }, { key: "national", name: "National champion", … 85 … }]`
+  They show even when the player has no sessions yet, as something to aim at.
+- **Legend under the chart**, one item per shape with its swatch: "Now", "4 weeks ago" (only when it's drawn), "Top club player", "Regional champion" and "National champion" (it wraps onto two rows on a phone). Each item is a toggle button (44 px tall): tapping it hides or shows that shape, with the item dimmed while hidden. All start on; the choices are remembered on the device.
 - Each spoke's label shows the area's name and its number, e.g. "Pointing 72".
 - **An area without enough data** sits at the centre, with a dotted spoke and its label muted: "Range —".
-- Under the chart, small: "From your last 60 days of practice. Tap an area to see what it means." and, under that, "The gold line is a guide to a national-level player: about 85 in each area."
+- Under the chart, small: "From your last 60 days of practice. Tap an area to see what it means." and, under that, "The coloured lines are guides: about 60 in each area for a top club player, 70 for a regional champion and 85 for a national champion."
 - **No sessions yet:** the empty octagon with labels, then "Your chart fills in as you practise. The 30 fills in most of it in one go." and a **Start The 30** button (to its guide).
 
-**The areas list**, straight under the chart (this is also how screen readers get the chart): one row per area, with the name, a thin bar (0–100) with a small gold tick at the national level (85), the number (or "—"), the change since 4 weeks ago when both exist ("+6" in the accent colour, "−4" muted, nothing for 0), and a chevron. Tapping a row (or that area's label on the chart) opens it in place:
+**The areas list**, straight under the chart (this is also how screen readers get the chart): one row per area, with the name, a thin bar (0–100) with three small ticks in the levels' colours at 60, 70 and 85, the number (or "—"), the change since 4 weeks ago when both exist ("+6" in the accent colour, "−4" muted, nothing for 0), and a chevron. Tapping a row (or that area's label on the chart) opens it in place:
 
 - **What it measures:** the area's line below
 - **How it's worked out:** the area's line below
 - **Yours:** "{n} now, {n} 4 weeks ago" (or just "{n} now"), or for a faded area "Needs {n} more boules." (Carreau: "Needs {n} more hits.")
-- **National player:** "85", then "{n} to go" when the player is below it, or "You're at national level here." when they're at or above it (nothing more for a faded area or Tactics)
+- **Levels:** "Top club player 60 · Regional champion 70 · National champion 85" (each name in its colour's swatch), then, unless the area is faded or Tactics:
+  - below 85: "Next: {x}, {n} to go." for the lowest level above the player's number (e.g. Shooting 58 → "Next: Top club player, 2 to go."; Pressure 66 → "Next: Regional champion, 4 to go."; Pointing 72 → "Next: National champion, 13 to go.")
+  - 85 or more: "You're at national champion level here."
 - **To work on it:** one button per session in its list, opening that session's guide
 - Only one area is open at a time; tapping it again closes it.
 
@@ -123,10 +132,13 @@ None new. The website layer listens to `players/{pid}/sessions`, newest first, a
 - To work on it
 - Coming soon
 - every "What it measures" and "How it's worked out" line in the table above
-- National player
-- The gold line is a guide to a national-level player: about 85 in each area.
-- {n} to go
-- You're at national level here.
+- Top club player
+- Regional champion
+- National champion
+- The coloured lines are guides: about 60 in each area for a top club player, 70 for a regional champion and 85 for a national champion.
+- Levels
+- Next: {x}, {n} to go.
+- You're at national champion level here.
 - Next up
 - Start with The 30. It fills in most of your chart in one go.
 - Your {x} needs more boules. Try {x}.
@@ -154,11 +166,11 @@ None new. The website layer listens to `players/{pid}/sessions`, newest first, a
 - `pressure: capped 100 | skipped without baseline true`
 - `faded: Range — | Needs 4 more boules.`
 - `4 weeks ago: outline true` (enough old data) `| outline false` (too little)
-- `national: outline true | at 85 on every spoke true | gold true | empty chart outline true`
-- `legend: Now,4 weeks ago,National player | hide national: outline false | after reload: outline false`
-- `bar ticks: 8 at 85`
-- `area open: What it measures,How it's worked out,Yours,National player,To work on it | buttons Pointing ladder,Three ways in`
-- `national gap: 13 to go` (Pointing 72) `| at level: You're at national level here.` (Consistency 88)
+- `levels: club 60 true | regional 70 true | national 85 true | colours 3 | empty chart outlines 3`
+- `legend: Now,4 weeks ago,Top club player,Regional champion,National champion | hide regional: outline false | after reload: outline false`
+- `bar ticks: 8 rows × 60,70,85`
+- `area open: What it measures,How it's worked out,Yours,Levels,To work on it | buttons Pointing ladder,Three ways in`
+- `next level: Next: Top club player, 2 to go.` (Shooting 58) `| Next: Regional champion, 4 to go.` (Pressure 66) `| Next: National champion, 13 to go.` (Pointing 72) `| You're at national champion level here.` (Consistency 88)
 - `change: +6`
 - `next up faded: Your Range needs more boules. Try Pointing ladder.`
 - `next up lowest: Your lowest area is Carreau (38). Try Carreau hunt.`
