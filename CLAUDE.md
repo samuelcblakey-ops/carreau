@@ -45,6 +45,7 @@ scripts/setup.sh      # packages, browser, build; says whether this session can 
 - **Rules changes** go live on merge. Cover each one with a web test that tries both what's allowed and what's denied.
 - **Tests print what they saw.** Each `tests/<file>.js` prints lines, and `tests/run.js` lists the regexes those lines must match. New behaviour means a new printed line plus a new regex. Keep `errs []` (no page errors).
 - **Keep these lines as they are**: "In loving memory of Steve Noel" and the © 2026 Sam Blakey lines.
+- **Web tests share the emulators**: set site settings with `window.__testSetSite({...})`, never by tapping a switch (it toggles whatever the last test left), and put them back at the end. A setting left behind fails a later test, sometimes only in some CI shards.
 - **Known flake**: `web-offline.js` on a slow CI runner. The runner retries a failing test once and reports "passed on retry".
 - **main is protected**: the `test` check must pass and everything goes through a pull request. Never push to main.
 - **Readable build**: `dist/` is minified. `CARREAU_NO_MINIFY=1 npm run build` gives a readable one for debugging.

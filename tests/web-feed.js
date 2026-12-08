@@ -24,7 +24,7 @@ const SWISS = { kind: 'swiss', teams: TEAMS.map(n => n.replace(/^\S+ /, '')), ro
   const ADMIN = fs.readFileSync(path.join(__dirname, '..', 'firestore.rules'), 'utf8').match(/token\.email in \['([^']+)'/)[1];
   const AD = await mk('admin'); await AD.goto(base + '#admin'); await AD.waitForFunction(() => !!window.__testGoogle, null, { timeout: 30000 }); await w(1500);
   await AD.evaluate(e => window.__testGoogle(e), ADMIN); await w(3500);
-  await AD.evaluate(() => window.__testSetSite({ openTesting: false })); await w(500); await AD.close();
+  await AD.evaluate(() => window.__testSetSite({ openTesting: false })); await w(500); // put back at the end: the tests after this one expect it on
   const A = await mk('organiser');
   await A.goto(base); await w(3500);
   const make = async (extra, entries) => {
@@ -86,5 +86,6 @@ const SWISS = { kind: 'swiss', teams: TEAMS.map(n => n.replace(/^\S+ /, '')), ro
   r = await feed(sh.link, { ...SHOOT, shooting: { ...SHOOT.shooting, knockout: { lines: ['FRA v THA', 'SEN v BEL'], results: [{ a: 'THA', b: 'FRA', ta: 58, tb: 70 }, { a: 'SEN', b: 'BEL', ta: 66, tb: 61 }] } } }); await w(2500);
   log('feed shooting knockout:', r.last, '| exit', r.code);
   log('final on the server:', await A.evaluate(() => { const C = window.__carreau, t = C.T(); const nm = id => (C.entName(t, id).match(/\((\w+)\)/) || [])[1]; const f = C.MS().find(m => m.shoot && m.round === t.brackets[0].rounds && !m.third); return f && f.a && f.b ? `${nm(f.a[0])} v ${nm(f.b[0])}` : 'not set'; }));
+  await AD.evaluate(() => window.__testSetSite({ openTesting: true })); await w(500); // leave the site as the other tests expect it
   console.log('errs', errs); await b.close(); fs.rmSync(dir, { recursive: true, force: true });
 })();
