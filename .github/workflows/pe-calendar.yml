@@ -1,0 +1,36 @@
+# Twice a day: reads Petanque England's playing calendar (tools/pe-calendar.js) and compares its events with the copy
+# on the site (snpetanque.com/pe-calendar.json). When they differ, it starts CI/CD on main, whose deploy publishes the
+# new copy. Nothing happens when their page is unchanged, and a run fails (with nothing changed) when their page can't
+# be read or no longer looks like their calendar: look at the run's log, and at tools/pe-calendar.js if their page changed.
+# To check now: Actions → Petanque England calendar → Run workflow.
+name: Petanque England calendar
+
+on:
+  schedule:
+    - cron: "23 6,18 * * *"   # 06:23 and 18:23 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: write   # to start CI/CD
+
+concurrency:
+  group: pe-calendar
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - id: pe
+        run: node tools/pe-calendar.js --out "$RUNNER_TEMP/pe-calendar.json" --compare https://snpetanque.com/pe-calendar.json
+      - name: Publish the new copy (CI/CD on main)
+        if: steps.pe.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run ci-cd.yml --ref main --repo "${{ github.repository }}" && echo "Started CI/CD on main"
