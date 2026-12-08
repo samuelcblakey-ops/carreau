@@ -11,6 +11,9 @@ const AUTH = { user: null, ready: false };
 // organiser login (site switch, off by default): this device's code and what it unlocks; the admin's list of codes
 const ORG = { code: null, info: null, busy: false, err: "" };  // info: { label, expiresAt (ms), revoked, id }
 const ORG_DAYS = 3;
+// how a newcomer gets a code (login-need-a-code): Sam takes organisers' questions on WhatsApp (the number on the Season Calendar
+// guide's end card). wa: the wa.me number, show: as printed
+const ORG_HELP = { wa: "447411007845", show: "+44 7411 007845" };
 let unsubOrg = null, unsubOrgCode = null, unsubOrgCodes = null; const ORGCODES = { list: null, label: "", made: null };
 const orgActive = () => !!(ORG.code && ORG.info && !ORG.info.revoked && ORG.info.expiresAt > Date.now());
 // the logged-in code's id (orgcodes/{code}.id): public documents carry this, never the code itself (orgcode-private)
@@ -840,6 +843,7 @@ function loginView() {
       ${ORG.err ? `<div class="notice">${esc(ORG.err)}</div>` : ""}
       <div><button class="btn primary" data-act="org-login" ${ORG.busy ? "disabled" : ""}>${ORG.busy ? "Checking…" : "Log in"}</button></div>
       <p class="small muted">Just following a competition? You don't need a code: open the link the organiser sent you.</p>
+      ${ORG_HELP.wa ? `<div class="stack org-need" style="gap:6px"><b>Need a code?</b><div class="row" style="align-items:center"><a class="btn" href="https://wa.me/${ORG_HELP.wa}" target="_blank" rel="noopener" style="color:inherit;text-decoration:none"><span>Message SN Pétanque on WhatsApp</span></a><span class="small muted" data-notr>${esc(ORG_HELP.show)}</span></div></div>` : ""}
     </div></div>`;
 }
 document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.id === "org-code") { e.preventDefault(); document.querySelector('[data-act="org-login"]')?.click(); } });

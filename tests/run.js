@@ -870,6 +870,8 @@ const SUITES = {
       /^remove listing with entries: listing gone true \| contacts left 0 \| teams left 0 \| entries left 0$/m,
       /^errs \[\]$/m],
     // calendar-cancel
+    'web-login-help.js': [/^need a code: Need a code\? Message SN Pétanque on WhatsApp \+44 7411 007845 \| link https:\/\/wa\.me\/447411007845 true \| button 40\+ px true \| sideways scroll false$/m,
+      /^french: Besoin d'un code \? Écrivez à SN Pétanque sur WhatsApp \+44 7411 007845$/m, /^logged in: shown false$/m, /^errs \[\]$/m],
     'web-calendar-cancel.js': [
       /^cancel listing: ok$/m,
       /^sheet: reason box true \| saved postponed "Rained off" \| Postponed$/m,
