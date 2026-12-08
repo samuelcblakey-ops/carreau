@@ -7,7 +7,7 @@ const { chromium } = require('playwright');
   const LOGO = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
   const AD = await mk('admin'); await AD.goto(base + '#admin'); await w(3000);
   await AD.evaluate(() => window.__testGoogle('samuelcblakey@gmail.com')); await w(3500);
-  await AD.click('[data-act="open-testing"]'); await w(2500); // strict mode: the rules decide
+  await AD.evaluate(() => window.__testSetSite({ openTesting: false })); await w(2500); // strict mode: the rules decide (set, not toggled)
   const A = await mk('organiser'); await A.goto(base); await w(3500);
   await A.click('[data-act="new-t"]'); await w(2500); const tid = await A.evaluate(() => location.hash.slice(1));
   await A.click('[data-tab="setup"]'); await w(500);
@@ -20,6 +20,6 @@ const { chromium } = require('playwright');
   log('follower sees:', await V.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() + ' | logo ' + !!document.querySelector('.pb-logo')));
   log('follower writes logo:', await V.evaluate(async logo => { try { await window.__carreau.S.store.setBrand(window.__carreau.S.tid, { logo, at: 1 }); return 'WROTE'; } catch (e) { return e.code; } }, LOGO));
   log('follower has no look panel:', await V.evaluate(() => !document.querySelector('#look-panel')));
-  await AD.click('[data-act="open-testing"]'); await w(1500); // back to the beta default
+  await AD.evaluate(() => window.__testSetSite({ openTesting: true })); await w(1500); // back to the beta default
   log('errs', errs); await b.close();
 })();
