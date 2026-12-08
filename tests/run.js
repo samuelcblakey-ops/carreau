@@ -749,7 +749,7 @@ const SUITES = {
       /^390 px shooting tab: no sideways scroll \| bottom bar fixed$/m, /^private link opens: Pick the Winner \| You're playing as Ann \| address \/worlds2026\/$/m,
       /^og:title on \/worlds2026: Pick the Winner · World Championships 2026$/m,
       /^og tags: description Follow the Pétanque World Championships live and pick a winner each round\. Free to play\. \| image https:\/\/snpetanque\.com\/worlds2026-share\.png \| url https:\/\/snpetanque\.com\/worlds2026 \| twitter true$/m,
-      /^unknown slug: 404 \| main page event: false$/m, /^event fr tabs: Pronostics?[^,]*, Classement, Triplettes, Nations Cup, Tir de précision \| Aller sur SN Pétanque$/m,
+      /^unknown slug: 404 \| main page event: false$/m, /^event fr tabs: Pronostics?[^,]*, Classement, Triplettes, Coupe des Nations, Tir de précision \| Aller sur SN Pétanque$/m,
       /^assets load from \/worlds2026\/: fonts ok, sw ok, no 404s$/m, /^reload with service worker: World Championships 2026 \| \/worlds2026\/$/m, /^errs \[\]$/m],
     'web-pick-rules.js': [/^organiser switches pick game on: denied$/m, /^organiser changes pickClose: denied$/m, /^admin switches pick game on: allowed$/m, /^organiser updates name with a pick game present: allowed$/m, /joined: You're playing as Ann \| link true/, /device with a player joins again: same player/, /join 4 times at once on one phone: 1 player$/m, /^own pick before close: allowed$/m, /^own pick \(raw\) before close: allowed$/m,
       /^own pick after close: denied$/m, /^round not in the game: denied$/m, /^pick id not matching: denied$/m, /^private key read: denied$/m,
