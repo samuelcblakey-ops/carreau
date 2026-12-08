@@ -19,8 +19,9 @@ rules_version = '2';
 //    with the competition's stream code (role 'live'), which can do nothing else.
 //  - Organiser login (site switch config/site.organiserLogin, off by default): the admin issues organiser codes
 //    (orgcodes/{code}, each valid for a set time, normally 3 days, and revocable). A device that logs in with a valid
-//    code (organisers/{uid}) can create competitions, which carry that code (orgCode); every device logged in with the
-//    same code can run them until the code expires. While the switch is on, open testing no longer applies: other
+//    code (organisers/{uid}) can create competitions, which carry the code's id (orgId: not secret, never the code itself,
+//    which would let anyone who reads the competition log in with it); every device logged in with the same code can run
+//    them until the code expires. While the switch is on, open testing no longer applies: other
 //    visitors can't create or change competitions, but can still follow them and view the examples.
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -42,7 +43,16 @@ service cloud.firestore {
     function odoc() { return /databases/$(database)/documents/organisers/$(request.auth.uid); }
     function myCode() { return signedIn() && exists(odoc()) ? get(odoc()).data.code : ''; }
     function orgValid() { return myCode() != '' && codeOk(myCode()); }
-    function orgEdits(tid) { return orgValid() && get(tdoc(tid)).data.get('orgCode', '') == myCode(); }
+    // the code's id (orgcodes/{code}.id): random and not secret. Public documents carry it (orgId, byOrg) instead of the code
+    // itself, so reading a competition, a Hall of Fame entry or a listing never gives anyone a code to log in with (orgcode-private)
+    // '' unless this device is logged in with a valid code that has an id. Each check calls it at most once: the rules stop
+    // after 1,000 expressions, and the code lookups add up.
+    function myOrg() { let c = myCode(); return c != '' && codeOk(c) ? get(ocode(c)).data.get('id', '') : ''; }
+    function orgEdits(tid) { let o = get(tdoc(tid)).data.get('orgId', ''); return o != '' && o == myOrg(); }
+    // a new document may carry no id, or the id of the code this device is logged in with
+    function orgIdOk(v) { return v == '' || v == myOrg(); }
+    // with organiser login on, a non-admin's new document must carry the id of a valid code it's logged in with
+    function orgIdNew(v) { return v is string && (loginOn() ? (v != '' && v == myOrg()) : orgIdOk(v)); }
     // examples (listed) are view-only for visitors even in open testing; with organiser login on, only logged-in organisers
     // (for their own code's competitions), organiser-link holders and the admin can change anything
     function canEdit(tid) { return isAdmin() || role(tid) == 'edit'
@@ -110,13 +120,14 @@ service cloud.firestore {
       allow get: if resource.data.get('archived', false) != true || isAdmin();
       allow list: if isAdmin() || resource.data.archived == false;
       allow create: if signedIn() && request.resource.data.ownerUid == request.auth.uid
-                    && (!loginOn() || isAdmin() || (orgValid() && request.resource.data.get('orgCode', '') == myCode()))
+                    && (isAdmin() || (request.resource.data.get('orgCode', '') == '' && orgIdNew(request.resource.data.get('orgId', ''))))
                     && (isAdmin() || request.resource.data.get('listed', false) != true) && request.resource.data.get('featured', false) is bool;
       // a Pick the Winner game (pick, pickClose) is set up by the admin only (pick-game-admin-only)
       allow update: if ((canEdit(tid) && resource.data.get('archived', false) != true) || isAdmin()) && flagsOk(tid)
                     && (isAdmin() || !request.resource.data.diff(resource.data).affectedKeys().hasAny(['pick', 'pickClose']))
                     && request.resource.data.ownerUid == resource.data.ownerUid
-                    && (isAdmin() || request.resource.data.get('orgCode', '') == resource.data.get('orgCode', ''));
+                    && (isAdmin() || (request.resource.data.get('orgCode', '') == resource.data.get('orgCode', '')
+                                      && request.resource.data.get('orgId', '') == resource.data.get('orgId', '')));
       // organisers can only archive; deleting a competition is admin-only
       allow delete: if isAdmin();
 
@@ -257,10 +268,12 @@ service cloud.firestore {
     // level or country (levelSetBy / countrySetBy: 'admin'), and an organiser's update must leave all of those unchanged.
     // 'gone' marks an entry whose competition has been archived or deleted, so the Hall of Fame page doesn't link to it.
     function hofOrganiser(tid) { return signedIn() && exists(tdoc(tid)) && notArchived(tid) && get(tdoc(tid)).data.get('listed', false) != true
-                                   && (owns(tid) || role(tid) == 'edit' || (get(tdoc(tid)).data.get('orgCode', '') != '' && orgEdits(tid))); }
+                                   && (owns(tid) || role(tid) == 'edit' || orgEdits(tid)); }
+    // who published or listed it: a non-admin never saves a code (byCode stays ''), only its id (byOrg) or nothing
+    function byOk(d) { return d.get('byCode', '') == '' && d.get('byOrg', '') is string && orgIdOk(d.get('byOrg', '')); }
     function hofShape(d, tid) {
       return d.keys().hasOnly(['tid', 'name', 'date', 'venue', 'entry', 'fmt', 'system', 'level', 'country', 'region', 'note', 'parts', 'sig', 'lang',
-                               'publishedAt', 'updatedAt', 'byUid', 'byCode', 'hidden', 'hiddenAt', 'levelSetBy', 'countrySetBy', 'gone'])
+                               'publishedAt', 'updatedAt', 'byUid', 'byCode', 'byOrg', 'hidden', 'hiddenAt', 'levelSetBy', 'countrySetBy', 'gone'])
         && d.tid == tid && d.name is string && d.name.size() <= 120 && d.level in ['international', 'national', 'regional', 'open']
         && d.country is string && d.country.size() >= 2 && d.country.size() <= 8
         && d.get('region', '') is string && d.get('region', '').size() <= 60 && d.get('note', '') is string && d.get('note', '').size() <= 300
@@ -268,17 +281,19 @@ service cloud.firestore {
         && d.parts is list && d.parts.size() >= 1 && d.parts.size() <= 12 && d.hidden is bool && d.get('gone', false) is bool;
     }
     function same(k) { return request.resource.data.get(k, null) == resource.data.get(k, null); }
+    // the same, with a missing field counted as '' (older documents have no byOrg or orgId)
+    function sameS(k) { return request.resource.data.get(k, '') == resource.data.get(k, ''); }
     match /hallOfFame/{tid} {
       allow get: if resource == null || resource.data.hidden != true || isAdmin() || hofOrganiser(tid);
       allow list: if isAdmin() || resource.data.hidden == false;
       allow create: if hofShape(request.resource.data, tid)
                     && (isAdmin() || (hofOrganiser(tid) && request.resource.data.byUid == request.auth.uid && request.resource.data.hidden == false
                                       && !request.resource.data.keys().hasAny(['hiddenAt', 'levelSetBy', 'countrySetBy'])
-                                      && request.resource.data.level != 'international'));
+                                      && byOk(request.resource.data) && request.resource.data.level != 'international'));
       // 'international' (hof-international-level) is the admin's to give: an organiser's update keeps it only if it was already set
       allow update: if hofShape(request.resource.data, tid)
                     && (isAdmin() || (hofOrganiser(tid) && same('hidden') && same('hiddenAt') && same('levelSetBy') && same('countrySetBy')
-                                      && same('byUid') && same('byCode') && same('publishedAt')
+                                      && same('byUid') && sameS('byCode') && sameS('byOrg') && same('publishedAt')
                                       && ((request.resource.data.level != 'international' && resource.data.level != 'international') || same('level'))
                                       && (resource.data.get('levelSetBy', '') != 'admin' || same('level'))
                                       && (resource.data.get('countrySetBy', '') != 'admin' || same('country'))));
@@ -316,7 +331,7 @@ service cloud.firestore {
     }
     function calShape(d, cid) {
       return d.keys().hasOnly(['kind', 'tid', 'name', 'date', 'checkin', 'start', 'venue', 'address', 'country', 'region', 'level', 'fmt', 'system',
-                               'who', 'fee', 'prizes', 'howTo', 'contact', 'note', 'status', 'statusNote', 'lang', 'byUid', 'byCode', 'createdAt', 'updatedAt',
+                               'who', 'fee', 'prizes', 'howTo', 'contact', 'note', 'status', 'statusNote', 'lang', 'byUid', 'byCode', 'byOrg', 'createdAt', 'updatedAt',
                                'hidden', 'hiddenAt', 'gone', 'online', 'places', 'closesAt', 'approve', 'showEntrants'])
         && d.kind == 'comp' && d.tid == cid && calBase(d)
         && d.get('fmt', 'triples') in ['singles', 'doubles', 'triples', 'melee', 'shooting', 'eurocup', 'clubs']
@@ -324,23 +339,24 @@ service cloud.firestore {
     }
     // Season Calendar 3 (calendar-own-events): an event run elsewhere (kind 'event'), with a new id of its own (id == cid, never a
     // competition's). Its organisers: the device that added it (ownerUid) while organiser login is off, or the organiser code it
-    // was added with (orgCode) while it's on, and any device that joined with its organiser link (members role 'edit', checked
-    // against the private code in private/code, which only organisers and the admin can read).
+    // was added with (its id, orgId) while it's on, and any device that joined with its organiser link (members role 'edit',
+    // checked against the private code in private/code, which only organisers and the admin can read). orgCode is the old
+    // field, now always '' (orgcode-private).
     function calEvShape(d, cid) {
       return d.keys().hasOnly(['kind', 'id', 'name', 'date', 'checkin', 'start', 'venue', 'address', 'country', 'region', 'level', 'fmt', 'formatNote',
-                               'who', 'fee', 'prizes', 'howTo', 'contact', 'note', 'status', 'statusNote', 'lang', 'ownerUid', 'orgCode', 'byUid', 'byCode',
+                               'who', 'fee', 'prizes', 'howTo', 'contact', 'note', 'status', 'statusNote', 'lang', 'ownerUid', 'orgCode', 'orgId', 'byUid', 'byCode', 'byOrg',
                                'createdAt', 'updatedAt', 'hidden', 'hiddenAt', 'online', 'places', 'closesAt', 'approve', 'showEntrants'])
         && d.kind == 'event' && d.id == cid && calBase(d) && d.name.size() >= 1
         && d.fmt in ['singles', 'doubles', 'triples', 'melee', 'shooting', 'other']
         && d.get('formatNote', '') is string && d.get('formatNote', '').size() <= 80
-        && d.ownerUid is string && d.orgCode is string;
+        && d.ownerUid is string && d.get('orgCode', '') is string && d.get('orgId', '') is string;
     }
     function cdoc(cid) { return /databases/$(database)/documents/calendar/$(cid); }
     function calMember(cid) { return signedIn() && exists(/databases/$(database)/documents/calendar/$(cid)/members/$(request.auth.uid))
                                 && get(/databases/$(database)/documents/calendar/$(cid)/members/$(request.auth.uid)).data.role == 'edit'; }
     // the event's organisers, given the listing as stored (d)
     function evOrg(cid, d) { return signedIn() && d.kind == 'event'
-                               && (calMember(cid) || (loginOn() ? (orgValid() && d.orgCode != '' && d.orgCode == myCode()) : d.ownerUid == request.auth.uid)); }
+                               && (calMember(cid) || (loginOn() ? (d.get('orgId', '') != '' && d.get('orgId', '') == myOrg()) : d.ownerUid == request.auth.uid)); }
     function evOrgOf(cid) { return exists(cdoc(cid)) && evOrg(cid, get(cdoc(cid)).data); }
     // Season Calendar 4 (calendar-entry-form): players enter online. Each entry is three documents with the same id
     // (<device uid>_<1..5>, so a device makes at most 5 per listing), written together in one batch: entries/{eid} (public:
@@ -373,18 +389,17 @@ service cloud.firestore {
       allow list: if isAdmin() || resource.data.hidden == false || (signedIn() && resource.data.get('ownerUid', '') == request.auth.uid);
       allow create: if (calShape(request.resource.data, cid)
                         && (isAdmin() || (hofOrganiser(cid) && request.resource.data.byUid == request.auth.uid && request.resource.data.hidden == false
-                                          && (request.resource.data.get('byCode', '') == '' || request.resource.data.byCode == myCode())
+                                          && byOk(request.resource.data)
                                           && !request.resource.data.keys().hasAny(['hiddenAt']))))
                     || (calEvShape(request.resource.data, cid) && signedIn() && !exists(tdoc(cid)) && request.resource.data.ownerUid == request.auth.uid
                         && (isAdmin() || (request.resource.data.byUid == request.auth.uid && request.resource.data.hidden == false
                                           && !request.resource.data.keys().hasAny(['hiddenAt'])
-                                          && (request.resource.data.get('byCode', '') == '' || request.resource.data.byCode == myCode())
-                                          && (request.resource.data.orgCode == '' || request.resource.data.orgCode == myCode())
-                                          && (!loginOn() || (orgValid() && request.resource.data.orgCode == myCode())))));
+                                          && byOk(request.resource.data)
+                                          && request.resource.data.get('orgCode', '') == '' && orgIdNew(request.resource.data.get('orgId', '')))));
       allow update: if (resource.data.kind == 'comp' && calShape(request.resource.data, cid)
-                        && (isAdmin() || (hofOrganiser(cid) && same('hidden') && same('hiddenAt') && same('byUid') && same('byCode') && same('createdAt'))))
+                        && (isAdmin() || (hofOrganiser(cid) && same('hidden') && same('hiddenAt') && same('byUid') && sameS('byCode') && sameS('byOrg') && same('createdAt'))))
                     || (resource.data.kind == 'event' && calEvShape(request.resource.data, cid)
-                        && same('ownerUid') && same('orgCode') && same('byUid') && same('byCode') && same('createdAt')
+                        && same('ownerUid') && sameS('orgCode') && sameS('orgId') && same('byUid') && sameS('byCode') && sameS('byOrg') && same('createdAt')
                         && (isAdmin() || (evOrg(cid, resource.data) && same('hidden') && same('hiddenAt'))));
       allow delete: if (resource.data.kind == 'comp' && (isAdmin() || hofOrganiser(cid)))
                     || (resource.data.kind == 'event' && (isAdmin() || evOrg(cid, resource.data)));

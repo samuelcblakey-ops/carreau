@@ -9,10 +9,13 @@ const SITE = { openTesting: true, teamScoring: false, teamComps: {}, streaming: 
 const CONFIGURED = firebaseConfig && firebaseConfig.apiKey && !String(firebaseConfig.apiKey).startsWith("PASTE");
 const AUTH = { user: null, ready: false };
 // organiser login (site switch, off by default): this device's code and what it unlocks; the admin's list of codes
-const ORG = { code: null, info: null, busy: false, err: "" };  // info: { label, expiresAt (ms), revoked }
+const ORG = { code: null, info: null, busy: false, err: "" };  // info: { label, expiresAt (ms), revoked, id }
 const ORG_DAYS = 3;
 let unsubOrg = null, unsubOrgCode = null, unsubOrgCodes = null; const ORGCODES = { list: null, label: "", made: null };
 const orgActive = () => !!(ORG.code && ORG.info && !ORG.info.revoked && ORG.info.expiresAt > Date.now());
+// the logged-in code's id (orgcodes/{code}.id): public documents carry this, never the code itself (orgcode-private)
+const orgId = () => orgActive() ? ORG.info.id || "" : "";
+const byMyOrg = x => !!(x && x.orgId && x.orgId === orgId());
 const loginMode = () => SITE.organiserLogin === true;
 const ROLE = {};   // tid -> "edit" | "score" | "team" | "live" (membership of this device)
 const LIVECODE = {}; // tid -> stream code (lets a helper's phone run the live desk; only readable by organisers)
@@ -36,6 +39,8 @@ const calRemember = cid => { const j = calJoined(); if (!j.includes(cid)) { j.pu
 const calForget = cid => lsSet(CAL_JOINED_KEY, JSON.stringify(calJoined().filter(x => x !== cid)));
 const ALPHA = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const newCode = () => { const a = new Uint32Array(8); crypto.getRandomValues(a); return [...a].map(x => ALPHA[x % ALPHA.length]).join(""); };
+// an organiser code's public id: "o" + 12 random lower-case letters and digits (not a code: it can't be used to log in)
+const newOrgId = () => { const a = new Uint32Array(12); crypto.getRandomValues(a); return "o" + [...a].map(x => "abcdefghijkmnpqrstuvwxyz23456789"[x % 32]).join(""); };
 
 // writes: count what's waiting for the server (for the connection light); when offline, don't make the
 // screen wait for the server to answer: the change is already in the local cache and syncs when back online
@@ -80,7 +85,7 @@ function fbStore() {
         // featured: an organiser chose to show it on the front page; it stays an ordinary competition (not an example)
         subQ("featured", query(tc, where("featured", "==", true), where("archived", "==", false), limit(100)));
         if (AUTH.user) subQ("mine", query(tc, where("ownerUid", "==", AUTH.user.uid), where("archived", "==", false), limit(200)));
-        if (ORG.code) subQ("org", query(tc, where("orgCode", "==", ORG.code), where("archived", "==", false), limit(200)));
+        if (orgId()) subQ("org", query(tc, where("orgId", "==", orgId()), where("archived", "==", false), limit(200)));
       }
       if (!S.event) new Set([...joined(), S.tid].filter(Boolean)).forEach(tid => subD("t:" + tid, tid));
       return () => { unsubs.forEach(u => u()); unsubs = []; };
@@ -281,16 +286,16 @@ S.permFn = t => {
   if (!AUTH.user || !t) return { edit: false, score: false };
   // open testing lets guests run competitions they open, except the examples (listed), which stay view-only.
   // With organiser login on, only a logged-in organiser (for competitions made with their code), the admin, and organiser-link holders can change things.
-  const r = isAdmin() ? "edit" : loginMode() ? (orgActive() && t.orgCode === ORG.code ? "edit" : ROLE[t.id])
+  const r = isAdmin() ? "edit" : loginMode() ? (byMyOrg(t) ? "edit" : ROLE[t.id])
     : isOwner(t) || (SITE.openTesting && !t.listed) ? "edit" : ROLE[t.id];
   return { edit: r === "edit", score: r === "edit" || r === "score" };
 };
 // this person runs the competition (made it, has its organiser link, or its organiser code): a featured one stays under "Your competitions"
-S.isMine = t => !!t && (isOwner(t) || ROLE[t.id] === "edit" || (orgActive() && !!t.orgCode && t.orgCode === ORG.code));
+S.isMine = t => !!t && (isOwner(t) || ROLE[t.id] === "edit" || byMyOrg(t));
 S.canCreate = () => !!AUTH.user && (!loginMode() || isAdmin() || orgActive());
 // Hall of Fame: only the competition's organiser (the device that made it, an organiser link, or an organiser code that
 // made it) or the admin can publish its winners, even while open testing lets everyone run it (enforced in firestore.rules)
-S.hofCanPublish = t => !!(AUTH.user && t) && (isAdmin() || (!t.archived && !t.listed && (isOwner(t) || ROLE[t.id] === "edit" || (orgActive() && !!t.orgCode && t.orgCode === ORG.code))));
+S.hofCanPublish = t => !!(AUTH.user && t) && (isAdmin() || (!t.archived && !t.listed && (isOwner(t) || ROLE[t.id] === "edit" || byMyOrg(t))));
 // Season Calendar: the same people list a competition (enforced in firestore.rules, match /calendar/{cid})
 S.calCanPublish = t => S.hofCanPublish(t);
 // the Season Calendar page: the admin can hide a listing, or show it again (firestore.rules lets only the admin change hidden)
@@ -301,10 +306,11 @@ S.hofAdmin = () => isAdmin();
 // with (login on), devices that joined with its organiser link, and the admin (enforced in firestore.rules, evOrg)
 S.calJoined = calJoined;
 S.calCanEdit = e => !!(AUTH.user && e && e.kind === "event") && (isAdmin() || calJoined().includes(e.id)
-  || (loginMode() ? orgActive() && !!e.orgCode && e.orgCode === ORG.code : e.ownerUid === AUTH.user.uid));
+  || (loginMode() ? byMyOrg(e) : e.ownerUid === AUTH.user.uid));
 // Season Calendar online entry is a site switch: Off / Admin only / Everyone (config/site.calendarEntry, enforced in firestore.rules)
 S.calEntryOn = () => SITE.calendarEntry === true || (SITE.calendarEntry === "admin" && isAdmin());
-S.hofWho = () => ({ byUid: AUTH.user?.uid || "", byCode: orgActive() ? ORG.code : "" });
+// who publishes or lists something: the device, and the logged-in code's id (never the code: these documents are public)
+S.hofWho = () => ({ byUid: AUTH.user?.uid || "", byOrg: orgId() });
 // live desk: a phone that opened the live desk link (stream code) can run the desk for this competition's games, nothing else
 S.liveRole = t => !!(t && ROLE[t.id] === "live");
 // streaming is a site switch: Off / Admin only / Everyone (config/site.streaming, enforced in firestore.rules). It covers the
@@ -399,7 +405,7 @@ async function hofGone(tid, gone) {
 S.canDelete = () => isAdmin();
 S.pickAdmin = () => isAdmin(); // only the admin sets up a Pick the Winner game (pick-game-admin-only; the rules agree)
 S.canSeeArchived = () => isAdmin();
-S.decorateNew = nt => { nt.ownerUid = AUTH.user.uid; nt.device = deviceLabel(); nt.listed = false; nt._new = true; if (loginMode() && orgActive() && !isAdmin()) nt.orgCode = ORG.code; remember(nt.id); };
+S.decorateNew = nt => { nt.ownerUid = AUTH.user.uid; nt.device = deviceLabel(); nt.listed = false; nt._new = true; if (loginMode() && orgId() && !isAdmin()) nt.orgId = orgId(); remember(nt.id); };
 // a rough "what kind of device" label so the admin can tell creators apart (no personal data)
 function deviceLabel() {
   const u = navigator.userAgent || "";
@@ -547,7 +553,7 @@ async function runsComp(tid) {
   if (isAdmin() || ROLE[tid] === "edit") return true;
   let t = S.tournaments[tid];
   if (!t) { try { const d = await getDocFromServer(doc(FB.db, "tournaments", tid)); t = d.exists() ? d.data() : null; } catch {} }
-  if (t && ((isOwner(t) && !loginMode()) || (orgActive() && !!t.orgCode && t.orgCode === ORG.code))) return true;
+  if (t && ((isOwner(t) && !loginMode()) || byMyOrg(t))) return true;
   try { const d = await getDocFromServer(doc(FB.db, "tournaments", tid, "members", AUTH.user.uid)); return d.exists() && d.data().role === "edit"; } catch { return false; }
 }
 async function joinTeam(tid, teamId, code) {
@@ -752,16 +758,17 @@ function closeGuide() {
 document.addEventListener("keydown", e => { if (e.key === "Escape" && document.getElementById("guide-modal")) closeGuide(); });
 
 /* ---------- organiser login ---------- */
-// The admin creates codes (orgcodes/{code}: label, expiresAt, revoked). An organiser types one in on #login; the device
+// The admin creates codes (orgcodes/{code}: label, id, expiresAt, revoked). An organiser types one in on #login; the device
 // records it in organisers/{uid} (the rules only accept a valid, unexpired code) and can then create competitions, which
-// carry the code, so any device logged in with the same code can run them. Codes stop working when they expire.
+// carry the code's id (orgId), so any device logged in with the same code can run them. Codes stop working when they expire.
+// The code itself never goes on a public document: anyone could read it there and log in with it (orgcode-private).
 const msOf = v => v == null ? 0 : typeof v === "number" ? v : v.toMillis ? v.toMillis() : +new Date(v);
 function watchOrg() {
   unsubOrg?.(); unsubOrg = null; if (!FB || !AUTH.user) return;
   unsubOrg = onSnapshot(doc(FB.db, "organisers", AUTH.user.uid), d => {
     const code = d.exists() ? d.data().code : null;
     if (code !== ORG.code) { ORG.code = code; ORG.info = null; unsubOrgCode?.(); unsubOrgCode = null;
-      if (code) unsubOrgCode = onSnapshot(doc(FB.db, "orgcodes", code), c => { ORG.info = c.exists() ? { label: c.data().label || "", expiresAt: msOf(c.data().expiresAt), revoked: !!c.data().revoked } : { label: "", expiresAt: 0, revoked: true }; startWatching(); render(); }, () => { ORG.info = null; render(); });
+      if (code) unsubOrgCode = onSnapshot(doc(FB.db, "orgcodes", code), c => { ORG.info = c.exists() ? { label: c.data().label || "", expiresAt: msOf(c.data().expiresAt), revoked: !!c.data().revoked, id: c.data().id || "" } : { label: "", expiresAt: 0, revoked: true, id: "" }; startWatching(); render(); }, () => { ORG.info = null; render(); });
       startWatching(); }
     render();
   }, () => {});
@@ -783,7 +790,7 @@ function loginView() {
   const back = `<button class="btn sm" data-act="org-back">Back to competitions</button>`;
   if (!loginMode() && !isAdmin()) return `<div class="stack" style="max-width:560px"><div class="spread"><h2>Organiser login</h2>${back}</div>
     <div class="panel stack"><p>Organiser login isn't switched on yet. For now, anyone can create a competition from the competition menu.</p></div></div>`;
-  const mine = Object.values(S.tournaments).filter(t => ORG.code && t.orgCode === ORG.code && !t.archived).sort((a, b) => (b.created || 0) - (a.created || 0));
+  const mine = Object.values(S.tournaments).filter(t => byMyOrg(t) && !t.archived).sort((a, b) => (b.created || 0) - (a.created || 0));
   if (ORG.code && ORG.info) {
     const ok = orgActive();
     return `<div class="stack" style="max-width:640px"><div class="spread"><h2>Organiser</h2>${back}</div>
@@ -811,12 +818,15 @@ document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.id
 // admin: organiser codes
 function watchOrgCodes() {
   if (unsubOrgCodes || !isAdmin() || !FB) return;
-  unsubOrgCodes = onSnapshot(query(collection(FB.db, "orgcodes"), limit(300)), s => { ORGCODES.list = s.docs.map(d => ({ code: d.id, ...d.data(), expiresAt: msOf(d.data().expiresAt), createdAt: msOf(d.data().createdAt) })); if (S.overlayView) render(); }, e => { console.error(e); ORGCODES.list = []; });
+  unsubOrgCodes = onSnapshot(query(collection(FB.db, "orgcodes"), limit(300)), s => { ORGCODES.list = s.docs.map(d => ({ code: d.id, ...d.data(), expiresAt: msOf(d.data().expiresAt), createdAt: msOf(d.data().createdAt) }));
+    // codes made before orgcode-private have no id yet: give each one (the admin only; logged-in devices pick it up from orgcodes/{code})
+    s.docs.filter(d => !d.data().id).forEach(d => updateDoc(d.ref, { id: newOrgId() }).catch(e => console.error(e)));
+    if (S.overlayView) render(); }, e => { console.error(e); ORGCODES.list = []; });
 }
 async function makeOrgCode() {
   const label = (document.getElementById("org-label")?.value || "").trim().slice(0, 60);
   const code = newCode(); const now = Date.now();
-  try { await setDoc(doc(FB.db, "orgcodes", code), { label, createdAt: new Date(now), expiresAt: new Date(now + ORG_DAYS * 864e5), revoked: false, by: AUTH.user.email || "" });
+  try { await setDoc(doc(FB.db, "orgcodes", code), { label, id: newOrgId(), createdAt: new Date(now), expiresAt: new Date(now + ORG_DAYS * 864e5), revoked: false, by: AUTH.user.email || "" });
     ORGCODES.made = code; ORGCODES.label = ""; toast(`Code ${code} created, valid for ${ORG_DAYS} days.`); render(); }
   catch (e) { console.error(e); toast("Couldn't create the code."); }
 }
@@ -833,7 +843,7 @@ function orgAdminPanel() {
       <div class="row" style="flex-wrap:wrap;gap:6px"><input id="org-label" placeholder="Who it's for, e.g. Bristol PC · Spring Triples" value="${esc(ORGCODES.label)}" style="max-width:320px"><button class="btn primary" data-act="org-make">Create a code</button></div>
       ${ORGCODES.made ? `<div class="notice stack" style="gap:6px"><b>New code: <span data-notr style="letter-spacing:.12em">${esc(ORGCODES.made)}</span></b>${copyRow("org-link", "Login link", `${base()}#login.${ORGCODES.made}`, "Opens the organiser login with the code filled in.")}</div>` : ""}
       ${ORGCODES.list === null ? `<p class="small muted">Loading codes…</p>` : !list.length ? `<p class="small muted">No codes yet.</p>` : list.map(c => { const [st, cls] = state(c); return `<div class="erow">
-        <div class="who"><b data-notr style="letter-spacing:.08em">${esc(c.code)}</b><span class="small muted"><span data-notr>${esc(c.label || "No label")}</span> · created ${when(c.createdAt)} · ${c.expiresAt > now ? "expires" : "expired"} ${when(c.expiresAt)} · ${Object.values(S.tournaments).filter(t => t.orgCode === c.code).length} competitions</span>${noteText("codes", c.code)}</div>
+        <div class="who"><b data-notr style="letter-spacing:.08em">${esc(c.code)}</b><span class="small muted"><span data-notr>${esc(c.label || "No label")}</span> · created ${when(c.createdAt)} · ${c.expiresAt > now ? "expires" : "expired"} ${when(c.expiresAt)} · ${Object.values(S.tournaments).filter(t => c.id && t.orgId === c.id).length} competitions</span>${noteText("codes", c.code)}</div>
         <span class="pill ${cls}">${st}</span>
         ${noteBtn("codes", c.code)}
         ${c.revoked ? `<button class="btn sm" data-act="org-restore" data-code="${esc(c.code)}">Restore</button>` : `<button class="btn sm" data-act="org-extend" data-code="${esc(c.code)}" data-exp="${c.expiresAt}">+${ORG_DAYS} days</button><button class="btn sm danger" data-act="org-revoke" data-code="${esc(c.code)}">Revoke</button>`}

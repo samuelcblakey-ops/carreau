@@ -202,16 +202,18 @@ const { chromium } = require('playwright');
   if (process.env.OUT) await E.screenshot({ path: process.env.OUT + '/calendar-your-listings-390.png' });
 
   // organiser login on: a device without a code can't add an event; one logged in with a valid code can
-  await AD.evaluate(() => window.__testDoc('orgcodes/EVTCODE7', { label: 'Events', createdAt: new Date(), expiresAt: new Date(Date.now() + 3 * 864e5), revoked: false }));
+  await AD.evaluate(() => window.__testDoc('orgcodes/EVTCODE7', { label: 'Events', id: 'oevtcodeseven', createdAt: new Date(), expiresAt: new Date(Date.now() + 3 * 864e5), revoked: false }));
   await AD.evaluate(() => window.__testSetSite({ organiserLogin: true })); await w(1500);
   const F = await mk('orgLogin'); await F.goto(W); await w(3500); const fUid = await F.evaluate(() => window.__testUid());
   const noCode = await ok(F, 'set', 'calendar/cLogin1', evDoc('cLogin1', fUid));
   const loginWrite = await ok(F, 'set', 'organisers/' + fUid, { code: 'EVTCODE7', at: Date.now() });
-  const withCode = await ok(F, 'set', 'calendar/cLogin2', evDoc('cLogin2', fUid, { orgCode: 'EVTCODE7', byCode: 'EVTCODE7' }));
+  const withCode = await ok(F, 'set', 'calendar/cLogin2', evDoc('cLogin2', fUid, { orgId: 'oevtcodeseven', byOrg: 'oevtcodeseven' }));
+  // orgcode-private: the code itself never goes on the public listing
+  const rawCode = await ok(F, 'set', 'calendar/cLogin3', evDoc('cLogin3', fUid, { orgCode: 'EVTCODE7', orgId: 'oevtcodeseven', byOrg: 'oevtcodeseven' }));
   const ownerNoCode = await ok(E, 'update', 'calendar/' + cid, { note: 'Login on', updatedAt: Date.now() });
   const memberStill = await ok(J, 'update', 'calendar/' + cid, { note: 'Member edit', updatedAt: Date.now() });
   const sameCode = await ok(F, 'update', 'calendar/cLogin2', { note: 'Same code', updatedAt: Date.now() });
-  log('rules, organiser login on: device without a code creates event', noCode, '| with a valid code', loginWrite && withCode);
+  log('rules, organiser login on: device without a code creates event', noCode, '| with a valid code', loginWrite && withCode, '| with the raw code', rawCode);
   log('rules, organiser login on more: owner without a code updates', ownerNoCode, '| member updates', memberStill, '| code holder updates', sameCode);
   await AD.evaluate(() => window.__testSetSite({ organiserLogin: false })); await w(1500);
 

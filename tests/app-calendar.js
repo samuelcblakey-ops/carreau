@@ -276,7 +276,7 @@ const { chromium } = require('playwright');
     q('#modal [data-act="cal-save"]').click(); await w(400);
     const id = location.hash.split('.')[1]; window.__ev = id; const e = await S.store.getCal(id);
     L.push('add event: ' + txt(q('#toast')) + ' | kind ' + e.kind + ' | fmt ' + e.fmt + ' | on page ' + !!q('#cal-' + id + '.cal-card'));
-    L.push('event listing: id ' + (e.id === id && /^c[a-z0-9]+$/.test(id)) + ' | tid ' + ('tid' in e) + ' | ' + e.formatNote + ' | ' + e.level + ' | ' + e.who.join(',') + ' | hidden ' + e.hidden + ' | orgCode "' + e.orgCode + '" | sheet closed ' + !q('#modal .modal'));
+    L.push('event listing: id ' + (e.id === id && /^c[a-z0-9]+$/.test(id)) + ' | tid ' + ('tid' in e) + ' | ' + e.formatNote + ' | ' + e.level + ' | ' + e.who.join(',') + ' | hidden ' + e.hidden + ' | orgCode "' + e.orgCode + '" | orgId "' + e.orgId + '" | sheet closed ' + !q('#modal .modal'));
     const card = q('#cal-' + id + '.cal-card'), fmtDd = qa('#cal-' + id + ' dt').find(d => d.textContent === 'Format')?.nextElementSibling;
     L.push('event card: format ' + txt(fmtDd) + ' | buttons ' + qa('#cal-' + id + ' .row:not(.cal-share) .btn').map(txt).join(',') + ' | live now ' + !!card.querySelector('.cal-live') + ' | competition links ' + !!card.querySelector('a.btn:not(.cal-maps)'));
     q('#cal-' + id + ' [data-act="cal-close-entry"]').click(); await w(150);
