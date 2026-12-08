@@ -1,0 +1,108 @@
+// My game sessions (practice-logger) in the local build, with a fake linked device that records what's saved: starting a
+// session, tapping where pointed boules finished, the shot buttons, undo, carrying on after a reload, pressure boules,
+// the summary with its insights, saving and deleting.
+const { chromium } = require('playwright');
+(async () => {
+  const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 390, height: 844 } });
+  const errs = []; p.on('pageerror', e => errs.push(e.message));
+  await p.goto(process.env.APP_URL); await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(300);
+  // the fake linked device, and helpers the steps share (set again after each reload)
+  const setup = () => p.evaluate(() => {
+    window.__saved = []; window.__dels = [];
+    window.__carreau.S.practice = { state: () => ({ name: "Test Player", on: true, pid: "pTEST" }), save: async (d, sid) => { window.__saved.push(JSON.parse(JSON.stringify(d))); return { ok: true, id: sid }; },
+      del: async sid => { window.__dels.push(sid); }, link() {}, unlink() {} };
+    const q = s => document.querySelector(s), qa = s => [...document.querySelectorAll(s)], w = ms => new Promise(r => setTimeout(r, ms));
+    const txt = e => e ? e.textContent.replace(/\s+/g, ' ').trim() : null;
+    const run = () => JSON.parse(localStorage.getItem('carreau-pr-run:pTEST') || 'null');
+    // a tap on the target at x cm across and y cm long of the jack, through the screen position as a finger would
+    const tap = async (x, y) => { const svg = q('#pr-target'); svg.scrollIntoView({ block: 'center' }); const pt = svg.createSVGPoint(); pt.x = x; pt.y = -y; const c = pt.matrixTransform(svg.getScreenCTM());
+      document.elementFromPoint(c.x, c.y).dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: c.x, clientY: c.y })); await w(60); };
+    const act = async (a, s) => { q(`[data-act="${a}"]${s != null ? `[data-s="${s}"]` : ''}`).click(); await w(90); };
+    const go = async h => { location.hash = h; await w(220); };
+    window.__h = { q, qa, w, txt, run, tap, act, go };
+  });
+  await setup();
+  const step = f => p.evaluate(f).then(L => { L.forEach(l => console.log(l)); }, async e => console.log('ERROR ' + e.message));
+  const shot = async name => { for (const t of ['light', 'dark']) { await p.evaluate(t => { document.documentElement.dataset.theme = t; }, t); await p.waitForTimeout(80); await p.screenshot({ path: `test-results/${name}-${t}.png` }); }
+    await p.evaluate(() => { document.documentElement.dataset.theme = 'light'; }); };
+
+  await step(async () => { const { q, qa, w, go } = window.__h; const L = [];
+    await go('#practice.point-ladder'); q('#pr-start').click(); await w(250);
+    L.push(`start: hash ${location.hash} | surface buttons ${qa('[data-act="pr-surface"]').length} | let's go ${!!q('[data-act="pr-go"]')}`);
+    q('[data-act="pr-surface"][data-v="gravel"]').click(); await w(80); return L; });
+  await shot('practice-before');
+  await step(async () => { const { q, qa, txt, act, run, tap } = window.__h; const L = [];
+    await act('pr-go');
+    L.push(`round 1: ${txt(q('.pr-top-r'))} | call ${txt(q('.pr-call'))}`);
+    await tap(0, -8); const b0 = run().rounds[0].b[0];
+    L.push(`tap at 8 cm short: score ${b0.s} | marker ${qa('[data-pr-mark]').length} | y ${b0.y}`);
+    await tap(0, -25); return L; });
+  await shot('practice-round-markers');
+  await step(async () => { const { act, run, tap } = window.__h; const L = [];
+    await tap(45, 0); const r0 = run().rounds[0].b;
+    await act('pr-next'); await tap(70, 0); await act('pr-quick', 5); await act('pr-quick', 0); const r1 = run().rounds[1].b;
+    L.push(`tap at 25 cm: score ${r0[1].s} | tap at 45 cm: score ${r0[2].s} | tap at 70 cm: score ${r1[0].s}`);
+    L.push(`quick buttons: 10 cm ${r1[1].s} | Further ${r1[2].s} | position ${r1[1].x}`);
+    await act('pr-undo'); L.push(`undo: boules ${run().rounds[1].b.length}`);
+    return L; });
+  // a reload mid-round: the hub offers to carry on, with every boule kept
+  await p.reload(); await p.waitForTimeout(300); await setup();
+  await step(async () => { const { q, qa, w, txt, act, go } = window.__h; const L = [];
+    await go('#practice'); const c = q('#pr-carry');
+    L.push(`reload mid-round: carry on card ${!!c} | ${txt(c?.querySelector(':scope > span[data-notr]'))}`);
+    c.querySelector('a.btn').click(); await w(250);
+    L.push(`carry on: boules kept ${qa('.pr-dots span.on').length === 2 && /Round 2 of 5/.test(txt(q('.pr-top-r')))}`);
+    await act('pr-quick', 0); L.push(`round done: ${txt(q('#pr-endbar span'))} | next ${!!q('[data-act="pr-next"]')}`); return L; });
+  await shot('practice-endbar');
+  await step(async () => { const { q, qa, w, txt, act, run, tap } = window.__h; const L = [];
+    await act('pr-next'); await tap(0, -20); await tap(0, -40); await tap(5, 5); 
+    await act('pr-next'); await tap(0, -25); await tap(0, -15); await tap(0, 0);
+    await act('pr-next'); await tap(3, -3); await act('pr-quick', 1); await act('pr-quick', 1);
+    L.push(`last round button: ${txt(q('[data-act="pr-next"]'))}`);
+    await act('pr-next'); await w(150);
+    L.push(`summary: total ${txt(q('.pr-total'))} | ${txt(q('.pr-outof'))} | rows ${qa('.pr-row').length}`);
+    L.push(`insight short: ${qa('.pr-ins li').map(txt).find(x => /^Most/.test(x))}`);
+    const d = window.__saved[0], nested = v => Array.isArray(v) ? v.some(x => Array.isArray(x) || nested(x)) : v && typeof v === 'object' ? Object.values(v).some(nested) : false;
+    L.push(`saved doc: keys ${Object.keys(d).join(',')} | arrays in arrays ${nested(d)} | b s in 0,1,3,5 ${d.rounds.every(r => r.b.every(x => [0, 1, 3, 5].includes(x.s)))} | surface ${d.surface}`);
+    L.push(`saved: run cleared ${!run()} | status ${txt(q('#pr-status'))}`);
+    return L; });
+  await shot('practice-summary');
+  await p.setViewportSize({ width: 1280, height: 900 }); await p.screenshot({ path: 'test-results/practice-summary-desktop.png', fullPage: true }); await p.setViewportSize({ width: 390, height: 844 });
+  await step(async () => { const { q, qa, txt, act, go } = window.__h; const L = [];
+    await act('pr-del'); const conf = txt(q('#pr-del p')); await act('pr-del-yes');
+    L.push(`delete: confirm ${conf === "Delete this session? It can't be undone."} | del called ${window.__dels.length === 1 && !!window.__dels[0]} | hash ${location.hash}`);
+    await go('#practice.shoot-ladder.go'); await act('pr-go'); window.__sb = qa('.pr-shot b').map(txt).join(',');
+    for (const s of [5, 3, 0]) await act('pr-shot', s); await act('pr-next'); await act('pr-shot', 5); return L; });
+  await shot('practice-shooting');
+  await step(async () => { const { q, qa, w, txt, act, run, tap, go } = window.__h; const L = [];
+    await go('#practice.blocker.go'); L.push(`start another while unfinished: asks ${!!q('#pr-ask') && /unfinished Shooting ladder/.test(txt(q('#pr-ask')))}`);
+    q('#pr-ask a.btn').click(); await w(250);
+    for (const s of [3, 3]) await act('pr-shot', s); await act('pr-next'); for (const s of [0, 0, 0]) await act('pr-shot', s); await act('pr-next'); for (const s of [0, 0, 1]) await act('pr-shot', s); await act('pr-next'); await w(100);
+    L.push(`insight carreau: ${qa('.pr-ins li').map(txt).find(x => /^Carreaux/.test(x))}`);
+    await go('#practice.shoot-jack.go'); await act('pr-go'); const jb = qa('.pr-shot b').map(txt).join(',');
+    await go('#practice.precision-card.go'); await act('pr-replace'); await act('pr-go'); const cb = qa('.pr-pad button').map(txt).join(',');
+    L.push(`shooting: buttons ${window.__sb} | jack buttons ${jb} | card buttons ${cb}`);
+    await go('#practice.front.go'); await act('pr-replace'); await act('pr-go'); await tap(0, -35); await tap(0, -10); await tap(0, 30); const fb = run().rounds[0].b.map(x => x.s);
+    L.push(`front: zone ${fb[0]} at y -35 | near ${fb[1]} at y -10 | ${fb[2]} at y 30`);
+    // pressure boules are made at Let's go: half point (6–10 m), half shoot (6–9 m), a scene each, never the same twice running
+    const C = window.__carreau, s30 = C.PRACTICE.find(s => s.id === 'the30'); let ok = true, pd = [], sd = [], last;
+    for (let i = 0; i < 300; i++) { const rs = C.prMakeRounds(s30), pr = rs.filter(r => r.p); last = rs;
+      pr.forEach((r, j) => { if (r.scene[0] !== r.k[0] || (j && pr[j - 1].scene === r.scene)) ok = false; (r.k === 'point' ? pd : sd).push(r.d); }); }
+    const pr = last.filter(r => r.p);
+    L.push(`pressure: the30 rounds ${last.length} | pressure ${pr.length} | points ${pr.filter(r => r.k === 'point').length} shoots ${pr.filter(r => r.k === 'shoot').length} | scenes ok ${ok} | point d ${Math.min(...pd)}..${Math.max(...pd)} shoot d ${Math.min(...sd)}..${Math.max(...sd)}`);
+    await go('#practice.sudden-death.go'); await act('pr-replace'); await act('pr-go');
+    sessionStorage.setItem('calls', JSON.stringify(run().rounds.map(r => [r.k, r.d, r.scene])));
+    L.push(`pressure screen: ${txt(q('.pr-pb'))} | scene ${!!txt(q('.pr-scene'))} | call ${/^(Point|Shoot) at \d+ m$/.test(txt(q('.pr-call')))}`);
+    L.push(`phone 390: no sideways scroll ${document.documentElement.scrollWidth <= innerWidth} | input buttons 48px ${qa('#pr-run button, #pr-run .btn').every(e => e.getBoundingClientRect().height >= 48)}`);
+    await go('#practice.blocker.go'); await act('pr-replace'); await act('pr-go'); const t = q('#pr-target').getBoundingClientRect();
+    L.push(`target: fits ${t.left >= 0 && t.right <= innerWidth && t.height <= innerHeight} | buttons 48px ${qa('#pr-run button, #pr-run .btn').every(e => e.getBoundingClientRect().height >= 48)} | no sideways scroll ${document.documentElement.scrollWidth <= innerWidth}`);
+    await go('#practice.sudden-death.go'); q('#pr-ask a.btn').click(); await w(200); await go('#practice.sudden-death.go');
+    return L; });
+  await shot('practice-ask');
+  await step(async () => { const { q, act, w } = window.__h; await act('pr-replace'); await act('pr-go'); sessionStorage.setItem('calls', JSON.stringify(window.__h.run().rounds.map(r => [r.k, r.d, r.scene]))); return []; });
+  await shot('practice-pressure');
+  await p.reload(); await p.waitForTimeout(300); await setup();
+  await step(async () => { const { run, go, q, txt } = window.__h; await go('#practice'); await go('#practice.sudden-death.go');
+    return [`resume keeps the same pressure calls: ${JSON.stringify(run().rounds.map(r => [r.k, r.d, r.scene])) === sessionStorage.getItem('calls') && !!q('#pr-run')}`]; });
+  console.log('errs', JSON.stringify(errs)); await b.close();
+})();
