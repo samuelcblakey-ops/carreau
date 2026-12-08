@@ -16,7 +16,11 @@ const { chromium } = require('playwright');
       const C = window.__carreau, total = v2 ? rs.reduce((a, r) => a + r.b.filter(b => C.prResult(r, b).pass).length, 0) : rs.reduce((a, r) => a + r.b.reduce((t, x) => t + x.s, 0), 0);
       const max = (v2 ? 1 : 5) * rs.reduce((a, r) => a + r.b.length, 0); return { id: 'sv' + (++n), sc, v: v2 ? 2 : 1, start: now - days * D, at: new Date(now - days * D), surface: '', total, max, rounds: rs }; };
     window.rep = (s, k) => Array(k).fill(s);
-    window.full = () => [mk('the30', 1, [['point', 6, 'open', rep(5, 15)], ['shoot', 6, 'lone', [5, 5, 5, 3, 3, 3, 3, 3, 0, 0, 0, 0]], ['point', 9, 'open', rep(5, 9)], ['point', 7, 'blocker', rep(5, 9)], ['point', 6, 'open', rep(5, 6), true], ...rep(['point', 7, 'open', [5, 3, 0]], 6)])];
+    // a whole profile (practice-chart-confidence): every area solid unless an option makes it smaller
+    window.prof = (o = {}) => { const X = (c, k) => c.repeat(k), R = [['point', 6, 'open', X('p', 36) + X('s', 9)], ['shoot', 6, 'lone', o.sh ?? X('c', 15) + X('h', 25) + X('m', 5)],
+      ['point', 9, 'open', X('p', 36) + X('s', 9)], ['point', 7, 'blocker', o.ve ?? X('p', 36) + X('s', 9)], ...rep(['point', 7, 'open', 'pps'], o.rounds ?? 40), ['point', 6, 'open', X('p', o.pr ?? 50), true]];
+      return [mk('the30', 1, R)]; };
+    window.full = () => window.prof();
     window.__sess = []; window.__dels = [];
     window.__carreau.S.practice = { state: () => ({ name: "Test Player", on: true, pid: "pTEST" }), sessions: () => window.__sess, save: async () => ({}), del: async sid => { window.__dels.push(sid); window.__sess = window.__sess.filter(x => x.id !== sid); }, link() {}, unlink() {}, stopSessions() {} };
     window.show = async list => { window.__sess = list; window.__carreau.S.prArea = null; if (location.hash !== '#practice') location.hash = '#practice'; else window.__carreau.S.practicePaint(); await new Promise(r => setTimeout(r, 200)); };
@@ -24,6 +28,7 @@ const { chromium } = require('playwright');
   });
   await setup();
   const step = f => p.evaluate(f).then(L => { L.forEach(l => console.log(l)); }, e => console.log('ERROR ' + e.message));
+  const show_mixed = () => p.evaluate(async () => { await show(prof({ ve: 'p'.repeat(5) + 's'.repeat(5), rounds: 10, pr: 6 })); }); // 4 solid areas and 3 rough
   const shot = async name => { for (const t of ['light', 'dark']) { await p.evaluate(t => { document.documentElement.dataset.theme = t; }, t); await p.waitForTimeout(80); await p.screenshot({ path: `test-results/${name}-${t}.png`, fullPage: true }); }
     await p.evaluate(() => { document.documentElement.dataset.theme = 'light'; }); };
   // a full chart: every area but Tactics, Carreau lowest at 38
@@ -31,7 +36,8 @@ const { chromium } = require('playwright');
   await step(async () => { const q = s => document.querySelector(s), qa = s => [...document.querySelectorAll(s)], txt = e => e ? e.textContent.replace(/\s+/g, ' ').trim() : null, L = [];
     await show([]);
     L.push(`empty: chart grid ${qa('.pr-c-ring').length === 4} | shape ${!!q('.pr-c-now')} | Start The 30 ${!!q('#pr-start30')} | next ${txt(q('#pr-next a'))}`);
-    L.push(`levels empty: outlines ${qa('.pr-c-lv').length}`); return L; });
+    L.push(`levels empty: outlines ${qa('.pr-c-lv').length}`);
+    L.push(`empty: ${txt(q('#pr-chart .pr-lead'))} | next ${txt(q('#pr-next p'))}`); return L; });
   await shot('practice-chart-empty');
   await step(async () => { const L = [], C = window.__carreau;
     { const R = (k, sit, s) => C.prResult({ k, sit, d: 7 }, { s }).r;
@@ -73,15 +79,18 @@ const { chromium } = require('playwright');
     return L; });
   // a half-faded chart, then an area that's faded
   await step(async () => { const q = s => document.querySelector(s), qa = s => [...document.querySelectorAll(s)], txt = e => e ? e.textContent.replace(/\s+/g, ' ').trim() : null, L = [];
-    await show([mk('point-ladder', 0, [['point', 6, 'open', rep(5, 15)], ['shoot', 6, 'lone', rep(3, 12)], ['point', 9, 'open', rep(3, 5)]])]);
+    await show([mk('point-ladder', 0, [['point', 6, 'open', rep(5, 15)], ['shoot', 6, 'lone', rep(3, 12)], ['point', 9, 'open', rep(3, 2)]])]);
     q('.pr-area-row[data-k="range"]').click(); await new Promise(r => setTimeout(r, 120));
     L.push(`faded: Range ${txt(q('.pr-area-row[data-k="range"] .pr-area-v'))} | ${txt(q('#pr-area-range .pr-ao:nth-child(3) p'))}`);
     L.push(`next up faded: ${txt(q('#pr-next p'))}`); return L; });
   await shot('practice-chart-faded');
   await step(async () => { const q = s => document.querySelector(s), qa = s => [...document.querySelectorAll(s)], txt = e => e ? e.textContent.replace(/\s+/g, ' ').trim() : null, L = [];
-    const old = mk('x', 35, [['point', 6, 'open', 'pppppppppssssss'], ['point', 9, 'open', 'pppppssss'], ...rep(['point', 7, 'open', 'pps'], 5)]), cur = mk('x', 0, [['point', 6, 'open', 'ppppppppppsssss']]);
-    await show([cur, old]); const withOld = !!q('.pr-c-old');
-    L.push(`change: ${txt(q('.pr-area-row[data-k="pointing"] .pr-area-d'))}`);
+    // pointing solid both now and 4 weeks ago (45 boules each), range and consistency rough then
+    const old = mk('x', 35, [['point', 6, 'open', 'p'.repeat(27) + 's'.repeat(18)], ['point', 9, 'open', 'pppppssss'], ...rep(['point', 7, 'open', 'pps'], 6)]), cur = mk('x', 0, [['point', 6, 'open', 'p'.repeat(32) + 's'.repeat(13)]]);
+    await show([cur, old]); const withOld = !!q('.pr-c-old'), chg = txt(q('.pr-area-row[data-k="pointing"] .pr-area-d'));
+    L.push(`change: ${chg}`);
+    { const o2 = mk('x', 35, [['point', 6, 'open', 'p'.repeat(9) + 's'.repeat(6)], ['point', 9, 'open', 'pppppssss'], ...rep(['point', 7, 'open', 'pps'], 6)]), c2 = mk('x', 0, [['point', 6, 'open', 'p'.repeat(14) + 's'.repeat(1)]]);
+      await show([c2, o2]); L.push(`change: shown when solid both ${!!chg} | hidden while rough ${!!q('.pr-c-old') && !txt(q('.pr-area-row[data-k="pointing"] .pr-area-d'))}`); await show([cur, old]); }
     L.push(`legend: ${qa('.pr-lg span').map(txt).join(',')}`);
     await show([cur]); L.push(`4 weeks ago: outline ${withOld} | outline ${!!q('.pr-c-old')}`);
     await show(full());
@@ -102,6 +111,32 @@ const { chromium } = require('playwright');
     q('.pr-lg[data-k="regional"]').click(); await new Promise(r => setTimeout(r, 120));
     L.push(`hide regional: outline ${!!q('.pr-c-lv[data-lv="regional"]')} | dimmed ${q('.pr-lg[data-k="regional"]').classList.contains('off')}`);
     return L; });
+  // how sure each area is (practice-chart-confidence)
+  await step(async () => { const q = s => document.querySelector(s), qa = s => [...document.querySelectorAll(s)], txt = e => e ? e.textContent.replace(/\s+/g, ' ').trim() : null, L = [], C = window.__carreau;
+    const st = a => a.stage, A = list => C.prAreas(list, Date.now()).filter(a => a.key !== 'tactics');
+    { // one The 30 with 7 hits: point boules alternate pass and short, the first 7 shots hit
+      let h = 0, i = 0; const rs = C.prMakeRounds(C.PRACTICE.find(s => s.id === 'the30')).map(r => ({ ...r, b: Array.from({ length: r.n }, () => ({ r: r.k === 'shoot' ? (h++ < 7 ? 'hit' : 'miss') : i++ % 2 ? 'short' : 'pass' })) }));
+      const ses = [Object.assign(mk('the30', 0, []), { v: 2, rounds: rs })], a = A(ses); await show(ses);
+      L.push(`one The 30 (hits 7): shown ${a.filter(x => x.value != null).length} | rough ${a.filter(x => st(x) === 'rough').length} | solid ${a.filter(x => st(x) === 'solid').length} | progress ${txt(q('#pr-profile span'))}`); }
+    const T = C.PRACTICE_STAGES; L.push(`thresholds: ${['pointing', 'shooting', 'carreau', 'range', 'versatility', 'consistency', 'pressure'].map(k => `${k} ${T[k].join('/')}${k === 'consistency' ? ' rounds' : ''}`).join(' | ')}`);
+    { const pt = k => { const a = area([mk('x', 0, [['point', 6, 'open', 'p'.repeat(k)]])], 'pointing'); return a.stage === 'none' ? '—' : a.stage; };
+      L.push(`pointing 5 boules: ${pt(5)} | 6: ${pt(6)} | 39: ${pt(39)} | 40: ${pt(40)}`); }
+    // 22 shots at 58 (8 of 12 at 6 m, 5 of 10 at 7 m): rough, 18 more to firm it up
+    const sh22 = 'h'.repeat(8) + 'm'.repeat(4), sh7 = ['shoot', 7, 'lone', 'h'.repeat(5) + 'm'.repeat(5)];
+    { const ses = prof({ sh: sh22 }); ses[0].rounds.push(...mk('x', 0, [sh7]).rounds); await show(ses);
+      q('.pr-area-row[data-k="shooting"]').click(); await new Promise(r => setTimeout(r, 120));
+      L.push(`rough label: ${[...q('.pr-c-lab[data-k="shooting"] text').children].map(txt).join(' ')} | tag ${txt(q('.pr-area-row[data-k="shooting"] .pr-rough-tag'))} | ${(txt(q('#pr-area-shooting .pr-ao:nth-child(3) p')) || '').replace(/^~\d+ now\. /, '')}`);
+      L.push(`next up rough: ${txt(q('#pr-next p'))}`); q('.pr-area-row[data-k="shooting"]').click(); await new Promise(r => setTimeout(r, 120)); }
+    { const d = document.createElement('div'); d.innerHTML = C.prAreaDetail('carreau', area([mk('x', 0, [['shoot', 6, 'lone', 'cccchhhhhh']])], 'carreau'), null);
+      L.push(`carreau rough: ${(txt(d.querySelector('.pr-ao:nth-child(3) p')) || '').replace(/^~\d+ now\. /, '')}`); }
+    await show(prof({ ve: 'p'.repeat(5) + 's'.repeat(5), rounds: 10, pr: 6 }));
+    L.push(`markers: filled ${qa('.pr-c-dot:not(.rough)').length} | hollow ${qa('.pr-c-dot.rough').length}`); const note = !!q('#pr-rough-note');
+    await show(prof()); L.push(`rough note: shown ${note} | all solid: shown ${!!q('#pr-rough-note')}`);
+    L.push(`progress all solid: ${txt(q('#pr-profile span'))}`);
+    await show(prof({ pr: 6 })); L.push(`next up skips rough Pressure: ${/^Your lowest area is/.test(txt(q('#pr-next p')))}`);
+    return L; });
+  await show_mixed();
+  await shot('practice-chart-rough');
   await p.reload(); await p.waitForTimeout(300); await setup();
   await step(async () => { const q = s => document.querySelector(s), L = [];
     await show([mk('the30', 1, [['point', 6, 'open', rep(5, 15)]])]); L.push(`after reload: outline ${!!q('.pr-c-lv[data-lv="regional"]')}`);
