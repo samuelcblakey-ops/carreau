@@ -4,6 +4,10 @@ const { chromium } = require('playwright');
   const mk = async (n, vw = 1100) => { const c = await b.newContext({ viewport: { width: vw, height: 900 } }); await c.addInitScript(() => { window.__CARREAU_EMULATOR = true; }); const p = await c.newPage(); p.on('pageerror', e => errs.push(n + ': ' + e.message)); return p; };
   const w = ms => new Promise(r => setTimeout(r, ms)); const log = (...a) => console.log(...a);
   const has = (p, sel) => p.evaluate(s => !!document.querySelector(s), sel);
+  // start from the site's defaults, whatever an earlier test (or a failed first try of this one) left behind
+  const AD = await mk('admin'); await AD.goto(base + '#admin'); await w(3000);
+  await AD.evaluate(() => window.__testGoogle('samuelcblakey@gmail.com')); await w(3500);
+  await AD.evaluate(() => window.__testSetSite({ teamScoring: false, openTesting: true })); await w(1500);
   const A = await mk('organiser'); await A.goto(base); await w(3500);
   await A.click('[data-act="new-t"]'); await w(2500);
   const tid = await A.evaluate(() => location.hash.slice(1));
@@ -12,11 +16,9 @@ const { chromium } = require('playwright');
   await A.click('[data-act="checkin-all"]'); await w(800);
   await A.click('[data-tab="setup"]'); await w(500);
   log('flag off, no score entry choice:', !(await has(A, '[data-set="scoreMode"]')));
-  const AD = await mk('admin'); await AD.goto(base + '#admin'); await w(3000);
-  await AD.evaluate(() => window.__testGoogle('samuelcblakey@gmail.com')); await w(3500);
   log('admin switch shows off:', await AD.evaluate(() => document.querySelector('[data-act="team-scoring"][data-mode="off"]')?.getAttribute('aria-pressed') === 'true'));
   await AD.click('[data-act="team-scoring"][data-mode="admin"]'); await w(1500);
-  await AD.click('[data-act="open-testing"]'); await w(2500); // strict mode: rules decide who can do what
+  await AD.evaluate(() => window.__testSetSite({ openTesting: false })); await w(2500); // strict mode: rules decide who can do what (set, not toggled)
   await A.click('[data-tab="setup"]'); await w(800);
   log('admin mode, organiser sees no choice:', !(await has(A, '[data-set="scoreMode"]')));
   await AD.evaluate(id => { location.hash = id; }, tid); await w(2500); await AD.click('[data-tab="setup"]'); await w(800);
@@ -148,6 +150,6 @@ const { chromium } = require('playwright');
   await AD.click('[data-act="team-scoring"][data-mode="off"]'); await w(2000);
   await A.click('[data-tab="draw"]'); await w(300); await A.click('[data-tab="setup"]'); await w(500);
   log('switched off hides it:', !(await has(A, '[data-set="scoreMode"]')) && !(await has(A, '#team-links')), '| team panel gone:', !(await has(T1, '.team-panel')));
-  await AD.click('[data-act="open-testing"]'); await w(1500); // back to the beta default for later tests
+  await AD.evaluate(() => window.__testSetSite({ openTesting: true })); await w(1500); // back to the beta default for later tests
   log('errs', errs); await b.close();
 })();

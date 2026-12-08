@@ -73,6 +73,9 @@ const { chromium } = require('playwright');
   log('second device: lists it', (await text(O2, 'main')).includes('Spring Triples'));
   await O2.goto(W + '#' + tid); await w(2500);
   log('second device edit:', await O2.evaluate(async () => { const S = window.__carreau.S; const t = JSON.parse(JSON.stringify(S.tournaments[S.tid])); t.venue = 'Clifton'; try { await S.store.setTournament(t); return 'ok'; } catch (e) { return 'blocked ' + e.code; } }));
+  // its Sharing box gives the organiser link too (org-link-second-device): it stayed on "Loading the private codes…"
+  await O2.click('[data-tab="setup"]'); await O2.waitForSelector('#share-edit', { timeout: 10000 }).catch(() => {});
+  log('second device organiser link:', await O2.evaluate(id => new RegExp('#' + id + '\\.[A-Z0-9]{8}$').test(document.querySelector('#share-edit')?.value || ''), tid));
   log('organiser cannot move it to another code:', await O2.evaluate(async () => { const S = window.__carreau.S; const t = JSON.parse(JSON.stringify(S.tournaments[S.tid])); t.orgId = 'oaaaaaaaaaaaa'; try { await S.store.setTournament(t); return 'WROTE'; } catch (e) { return 'blocked ' + e.code; } }));
 
   // visitor: can follow it, can't change it

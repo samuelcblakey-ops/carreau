@@ -67,6 +67,9 @@ const { chromium } = require('playwright'), http = require('http');
   log('event nations tab: ' + await O.evaluate(() => document.querySelector('main .ev-view .panel')?.textContent.trim()));
   log('event nations tab no "Registration": ' + await O.evaluate(() => !document.querySelector('main').textContent.includes('Registration')));
   log('go to main: ' + await O.evaluate(() => new URL(document.querySelector('a.ev-main').href).pathname));
+  // event-cta-padding: the button keeps its side padding (a .pk-cta link rule set it to 0)
+  log('start button padding: ' + await O.evaluate(() => { const a = document.querySelector('.ev-cta a.btn'), cs = getComputedStyle(a), r = a.getBoundingClientRect(), tr = document.createRange(); tr.selectNodeContents(a); const t = tr.getBoundingClientRect();
+    return `left ${parseFloat(cs.paddingLeft) >= 12} | right ${parseFloat(cs.paddingRight) >= 12} | text inside ${t.left - r.left >= 12 && r.right - t.right >= 12} | height ${r.height >= 44}`; }));
   await O.click('.ev-cta a'); await w(6000);
   log('start a competition: ' + await O.evaluate(() => { const txt = document.querySelector('main').innerText; const m = /step (\d) of (\d)/i.exec(txt);
     return `${m ? `quick setup step ${m[1]} of ${m[2]}` : 'no quick setup'} (${document.body.classList.contains('ev') || location.pathname !== '/' ? 'event mode' : 'normal mode'})`; }));

@@ -20,7 +20,7 @@ const { chromium } = require('playwright');
   await A.click(`[data-act="lv-links"][data-id="${g}"]`); await w(500);
   const links = await A.evaluate(() => Object.fromEntries([...document.querySelectorAll('.lv-links input')].map(i => [i.getAttribute('aria-label'), i.value])));
   log('streaming panel:', await has(A, '#stream-panel'), '| desk link has code:', /\.desk\.[^.]+\.[A-Z2-9]{8}$/.test(links['Live desk link']), '| overlay link:', /\.stream\./.test(links['Overlay (everything)']));
-  await AD.click('[data-act="open-testing"]'); await w(2500); // strict mode: the rules decide who can write
+  await AD.evaluate(() => window.__testSetSite({ openTesting: false })); await w(2500); // strict mode: the rules decide who can write (set, not toggled)
   // a spectator's phone loads the overlay: transparent page, score bar, no account needed; it can't write the live doc
   const V = await mk('viewer', 1280, 720); await V.goto(links['Overlay (everything)']); await w(4000);
   log('overlay:', await V.evaluate(() => document.body.classList.contains('stream') + ' ' + getComputedStyle(document.body).backgroundColor + ' ' + [...document.querySelectorAll('.ov-name')].map(e => e.textContent.trim()).join(' v ') + ' ' + [...document.querySelectorAll('.ov-score')].map(e => e.textContent).join('-')));
@@ -41,6 +41,6 @@ const { chromium } = require('playwright');
   log('organiser finish:', await A.textContent('[data-act="lv-finish"]'));
   await A.click('[data-act="lv-finish"]'); await w(3000);
   log('result:', await A.evaluate(id => { const m = window.__carreau.S.matches[id]; return `${m.done} ${m.sa}-${m.sb}`; }, g), '| overlay final:', await V.evaluate(() => document.querySelector('.ov-lbl').textContent + ' ' + [...document.querySelectorAll('.ov-score')].map(e => e.textContent).join('-')));
-  await AD.click('[data-act="open-testing"]'); await w(1000); await AD.evaluate(() => window.__testSetSite({ streaming: false })); await w(1000); // back to the defaults
+  await AD.evaluate(() => window.__testSetSite({ openTesting: true, streaming: false })); await w(1000); // back to the defaults
   log('errs', errs); await b.close();
 })();
