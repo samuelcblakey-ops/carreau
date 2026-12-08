@@ -13,6 +13,8 @@ const { chromium } = require('playwright');
     L.push(`pointing group: ${qa('.pr-group')[1].querySelectorAll('.pr-card-n').length && [...qa('.pr-group')[1].querySelectorAll('.pr-card-n')].map(txt).join(',')}`);
     L.push(`shooting group: ${[...qa('.pr-group')[2].querySelectorAll('.pr-card-n')].map(txt).join(',')}`);
     L.push(`game-like group: ${[...qa('.pr-group')[3].querySelectorAll('.pr-card-n')].map(txt).join(',')}`);
+    { const c = q('[data-pr="jack-mark"]'), ch = [...c.querySelectorAll('.pr-chips .pill')];
+      L.push(`card jack-mark: chips ${ch.map(txt).join(',')} | plain ${ch.every(e => e.classList.contains('pr-chip-also') && !e.classList.contains('pr-chip'))} | meta ${txt(c.querySelector('.pr-meta'))}`); }
     L.push(`hub: groups ${qa('.pr-gh').map(txt).join(',')} | cards ${qa('.pr-card').length}`, `hub cards match the data: ${qa('.pr-card').length === C.PRACTICE.length}`);
     const c = q('.pr-card[data-pr="the30"]'); L.push(`card the30: ${txt(c.querySelector('.pr-card-n'))} | chips ${c.querySelectorAll('.pr-chip').length} | meta ${txt(c.querySelector('.pr-meta'))}`);
     { const pl = q('.pr-card[data-pr="point-ladder"]'); L.push(`card point-ladder: meta ${txt(pl.querySelector('.pr-meta'))}`); }
@@ -24,6 +26,7 @@ const { chromium } = require('playwright');
     const outs = async id => { location.hash = '#practice.' + id; await w(200); return qa('.pr-out li b').map(txt).join(','); };
     L.push(`guide shoot-ladder: outcomes ${await outs('shoot-ladder')}`);
     L.push(`guide shoot-jack: outcomes ${await outs('shoot-jack')}`);
+    location.hash = '#practice.jack-mark'; await w(200); L.push(`guide jack-mark: ${txt(q('.pr-side-note'))?.split('.')[0]}. | also ${!!q('.pr-guide .pr-also')} | meta ${txt(q('.pr-foot'))}`);
     let ok = { d: 0, why: 0, tip: 0 };
     for (const s of C.PRACTICE) { location.hash = '#practice.' + s.id; await w(120);
       if (q('.pr-guide svg.pr-dg[role="img"]')?.getAttribute('aria-label') === 'Set-up for ' + s.name && q('.pr-guide svg circle, .pr-guide svg rect')) ok.d++;

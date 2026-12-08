@@ -179,6 +179,21 @@ const { chromium } = require('playwright');
     await go('#practice.up-down-shoot.go'); await act('pr-go'); await act('pr-shot', 3);
     await go('#practice.sudden-death.go');
     return L; });
+  // jack on the mark (practice-jack-mark): throws on the pointing target, scored from the mark
+  await step(async () => { const { q, qa, txt, act, run, tap, go } = window.__h; const L = [], C = window.__carreau, find = id => C.PRACTICE.find(s => s.id === id);
+    const twice = ds => ds.some((d, i) => i && ds[i - 1] === d);
+    await go('#practice.jack-mark.go'); if (q('[data-act="pr-replace"]')) await act('pr-replace'); await act('pr-go');
+    const ds = run().rounds.map(r => r.d), cnt = {}; ds.forEach(d => cnt[d] = (cnt[d] || 0) + 1);
+    L.push(`jack-mark: rounds ${ds.length} | each distance twice ${[6, 7, 8, 9, 10].every(d => cnt[d] === 2)} | twice in a row ${twice(ds)} | call ${txt(q('.pr-call')).replace(/\d+ m$/, '').trim()} | sit ${run().rounds[0].sit}`);
+    L.push(`throw view: mark ${!!q('#pr-target .pr-t-markx')} | jack ${!!q('#pr-target .pr-t-jack')} | rings ${qa('#pr-target .pr-t-ring').length} | instruction ${txt(q('.pr-instr'))}`);
+    await tap(0, 8); const b0 = run().rounds[0].b[0]; L.push(`throw: tap at 8 cm long: score ${b0.s} | y ${b0.y}`);
+    const P = [...Array(8).fill([0, 5, 5]), ...Array(10).fill(null).map((_, i) => i < 7 ? [0, 20, 3] : [0, -20, 3]), ...Array(12).fill(null).map((_, i) => i < 8 ? [0, 60, 0] : [0, -60, 0])];
+    let k = 0; const rs = C.prMakeRounds(find('jack-mark')).map(r => ({ ...r, b: Array.from({ length: 3 }, () => { const [x, y, s] = P[k++]; return { x, y, s }; }) }));
+    L.push(`insight jack-mark: ${C.prInsights(rs, 'jack-mark').filter(x => /jacks|mark/.test(x)).join(' | ')}`);
+    L.push(`short row: ${C.prShort(rs[0]).replace(/\d+ m$/, '')}`);
+    return L; });
+  await shot('practice-throw');
+  await p.evaluate(() => { location.hash = '#practice.sudden-death.go'; }); await p.waitForTimeout(250);
   // the new scenes in French (practice-scenes)
   await p.click('[data-act="lang-menu"]'); await p.waitForTimeout(60); await p.click('[data-lang="fr"]'); await p.waitForTimeout(300);
   console.log('French scene p9: ' + await p.evaluate(() => window.__carreau.tr(window.__carreau.PR_SCENES.p9)));
