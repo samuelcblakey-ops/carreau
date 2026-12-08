@@ -33,7 +33,7 @@ Phone first, 390 px with no sideways scroll, controls 44 px or more, full-contra
 - **Now:** a filled shape in the site's accent colour (about 25 % opacity fill, solid 2 px outline).
 - **4 weeks ago:** a dashed grey outline, drawn only when there's enough data for at least 3 areas then.
 - **Three level lines** (Sam, 8 Dec, 16:18 and 16:54): solid outlines, 1.5 px, no fill, drawn behind the player's two shapes, the same in every area, Tactics included:
-  - **Top club player** at **60**, in bronze (a warm brown, e.g. `#A8692A`)
+  - **Top club player** at **60**, in red (e.g. `#E24B4A`, or the site's own red if it reads well in light and dark; Sam, 16:58)
   - **Regional champion** at **70**, in blue (e.g. `#378ADD`)
   - **National champion** at **85**, in gold (the site's amber)
 

@@ -41,7 +41,7 @@ Phone first: one column, 390 px with no sideways scroll, controls 44 px or more,
 
 **3. Your player chart (sample)**
 - heading "Your player chart", line: "Here's an example: a player after a month of practice. Tap an area to see what it means."
-- the radar from specs/practice-chart.md with this **example** data, every shape drawn: Now, 4 weeks ago, and the three level lines (**Top club player** 60 in bronze, **Regional champion** 70 in blue, **National champion** 85 in gold, from `PRACTICE_LEVELS`), with the same toggle legend, the line "The coloured lines are guides: about 60 in each area for a top club player, 70 for a regional champion and 85 for a national champion." and a small muted note under it: "Example data, not a real player."
+- the radar from specs/practice-chart.md with this **example** data, every shape drawn: Now, 4 weeks ago, and the three level lines (**Top club player** 60 in red, **Regional champion** 70 in blue, **National champion** 85 in gold, from `PRACTICE_LEVELS`), with the same toggle legend, the line "The coloured lines are guides: about 60 in each area for a top club player, 70 for a regional champion and 85 for a national champion." and a small muted note under it: "Example data, not a real player."
 
   | Area | Now | 4 weeks ago |
   |---|---|---|
