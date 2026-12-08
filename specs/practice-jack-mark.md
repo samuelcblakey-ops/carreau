@@ -1,6 +1,6 @@
 # My game: Jack on the mark, a jack-throwing session
 
-- **Status:** ready to build (Sam, 8 Dec 2026, 17:10: "let's build more practice scenarios")
+- **Status:** ready to build (Sam, 8 Dec 2026, 17:10: "let's build more practice scenarios"; 17:45: every session 30, 10 ends of 3)
 - **Size:** one pull request.
 - **Touches:**
   - src/carreau.html: `PR_SESSIONS` (one new session), `prDiagram` (one new kind), the hub card and guide (a session that isn't on the chart), the logger (`throw` rounds on the target view, calls, short calls, insights), `prAreas` (leaves `throw` boules out)
@@ -18,24 +18,24 @@ The team that wins a mène throws the jack, and putting it at a distance that su
 In the **Pointing** group, last.
 
 - line: Throw the jack to the distance the app calls.
-- trains: none on the chart (see below) · 10 throws · about 10 min · diagram `throw`
+- trains: none on the chart (see below) · 30 throws · about 20 min · diagram `throw`
 - why: The team that wins the mène throws the jack. Putting it at the length that suits you, or that the other team doesn't like, is an easy advantage, and hardly anyone practises it.
 - setup:
   1. Mark 6, 7, 8, 9 and 10 m from your circle.
-  2. The app calls a distance for each throw.
-  3. Throw the jack from the circle, then walk up and tap where it stopped, compared with the mark.
-- kit: A jack · A tape measure · Chalk or markers for the distances
+  2. The app calls a distance for each round of 3 throws.
+  3. Throw the jack from the circle, then walk up and tap where it stopped, compared with the mark. With 3 jacks you can throw all three, then walk up.
+- kit: 1 to 3 jacks · A tape measure · Chalk or markers for the distances
 - score: Tap where the jack stopped. Within 10 cm of the mark scores 5, within 30 cm 3, within 50 cm 1, further 0.
 - tip: Throw the jack the way you point: same stance, same swing. Only the weight changes. In a game it has to stop between 6 and 10 m, so don't aim for the very edges.
-- rounds: `{ mix: 10, k: "throw", ds: [6, 7, 8, 9, 10] }` (each distance twice, shuffled, never the same twice in a row; the `mix` entry from specs/practice-pointing-more.md, with `sit: "mark"` for `throw`)
+- rounds: `{ mix: 10, n: 3, k: "throw", ds: [6, 7, 8, 9, 10] }` (each distance twice, shuffled, never the same twice in a row; the `mix` entry from specs/practice-pointing-more.md, with `sit: "mark"` for `throw`)
 
 ### 2. A session that isn't on the chart
 
 Jack throwing isn't one of the eight areas, so this session has `trains: []`, `also: []` and a new field `side: "Jack throwing"`.
 
-- **Hub card:** one chip, "Jack throwing", in the plain (not accent) style; meta "10 throws · about 10 min".
+- **Hub card:** one chip, "Jack throwing", in the plain (not accent) style; meta "30 throws · about 20 min".
 - **Guide, What it trains:** the same chip, then "Jack throwing isn't on your player chart. Your summary shows how you did." No "Also counts towards".
-- **Guide meta line:** "10 throws · about 10 min".
+- **Guide meta line:** "30 throws · about 20 min".
 - Any other session's meta stays "{n} boules · about {n} min".
 
 ### 3. Logging a throw
@@ -51,7 +51,7 @@ Jack throwing isn't one of the eight areas, so this session has `trains: []`, `a
 ### 4. The player chart
 
 - `prAreas` leaves out every boule with `k: "throw"`, from every area, Consistency included, and from the Pressure baseline. Range ("`k` point or shoot") already does.
-- **Recent sessions** list it like any other session ("Jack on the mark", "{n}/50"), and its saved summary opens as usual.
+- **Recent sessions** list it like any other session ("Jack on the mark", "{n}/150"), and its saved summary opens as usual.
 - **Next up** never suggests it (it's in no area's "To work on it" list).
 
 ### 5. Diagram
@@ -62,7 +62,7 @@ Jack throwing isn't one of the eight areas, so this session has `trains: []`, `a
 
 ### 6. The hub
 
-The Pointing group now has 8 cards; the hub 19.
+The Pointing group now has 9 cards; the hub 19.
 
 ## Not changing
 
@@ -72,7 +72,7 @@ The Pointing group now has 8 cards; the hub 19.
 
 ## Data and rules
 
-None. Saved as any other session (`sc: "jack-mark"`, 10 rounds of one throw, max 50).
+None. Saved as any other session (`sc: "jack-mark"`, 10 rounds of 3 throws, max 150).
 
 ## New text
 
@@ -95,21 +95,22 @@ Every string in section 1 (name, line, why, set-up steps, kit items, score, tip)
 **tests/app-practice-library.js:**
 
 - `hub: … | cards 19`
-- `card jack-mark: chips Jack throwing | plain true | meta 10 throws · about 10 min`
+- `card jack-mark: chips Jack throwing | plain true | meta 30 throws · about 20 min`
 - `guide jack-mark: Jack throwing isn't on your player chart. | also false`
 - `every session: diagram true | why true | tip true` (all 19)
+- `sizes: 30 boules every session but Precision card 20, Sudden death 8 | true` (Jack on the mark's 30 throws count as 30)
 
 **tests/app-practice-logger.js:**
 
 - `jack-mark: rounds 10 | each distance twice true | twice in a row false | call Throw the jack to`
 - `throw view: mark true | jack false | rings 3`
 - `throw: tap at 8 cm long: score 5 | y 8`
-- `insight jack-mark: Most of your jacks finished long (5 of 7). | Within 30 cm of the mark: 6 of 10.`
+- `insight jack-mark: Most of your jacks finished long (15 of 22). | Within 30 cm of the mark: 18 of 30.`
 
 **tests/app-practice-chart.js:**
 
 - `throw boules counted: 0` (a made-up Jack on the mark session changes no area, Consistency included)
-- `recent: Jack on the mark | 32/50`
+- `recent: Jack on the mark | 96/150`
 - `next up never jack-mark: true`
 
 Plus `errs []` in each.

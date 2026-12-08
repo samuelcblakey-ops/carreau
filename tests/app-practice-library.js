@@ -43,7 +43,7 @@ const { chromium } = require('playwright');
   await p.evaluate(() => { location.hash = '#practice'; }); await p.waitForTimeout(150);
   await p.click('[data-act="lang-menu"]'); await p.waitForTimeout(60); await p.click('[data-lang="fr"]'); await p.waitForTimeout(300); await link();
   await p.evaluate(() => { location.hash = '#practice.three-ways'; }); await p.waitForTimeout(100); await p.evaluate(() => { location.hash = '#practice'; }); await p.waitForTimeout(250);
-  console.log('French: ' + await p.evaluate(() => document.querySelector('.pr-lead').textContent.trim()));
+  console.log('French: ' + await p.evaluate(() => [...document.querySelectorAll('.pr-lead')].find(e => e.nextElementSibling?.classList.contains('pr-group')).textContent.trim()));
   await shot('#practice.blocker', 'practice-blocker-fr');
   await p.click('[data-act="lang-menu"]'); await p.waitForTimeout(60); await p.click('[data-lang="en"]'); await p.waitForTimeout(300); await link();
   await p.setViewportSize({ width: 1280, height: 900 });

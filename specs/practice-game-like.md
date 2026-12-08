@@ -1,6 +1,6 @@
 # My game: a Game-like group (Point and shoot, Up and down, Up and down: shooting)
 
-- **Status:** ready to build (Sam, 8 Dec 2026, 17:10: "let's build more practice scenarios")
+- **Status:** ready to build (Sam, 8 Dec 2026, 17:10: "let's build more practice scenarios"; 17:45: every session 30 boules, 10 ends; 17:47: Up and down moves the jack after each end)
 - **Size:** one pull request.
 - **Touches:**
   - src/carreau.html: `PR_GROUPS` (a new group), `PR_SESSIONS` (three new sessions), `prBoules`, `prDiagram` (two new kinds), the logger (an `updown` entry whose rounds are made one at a time, its end-of-round bar, insights), the chart's "To work on it" lists
@@ -9,7 +9,7 @@
 
 ## Why
 
-In practice every boule is the same as the last; in a game the next boule depends on this one, and you swap between pointing and shooting. These three sessions bring that in: each boule changes what comes next, or asks for a different throw from the one before.
+In practice every round is the same as the last; in a game the next mène depends on this one, and you swap between pointing and shooting. These three sessions bring that in: each end changes what comes next, or asks for a different throw from the one before. Each is 30 boules, 10 ends of 3.
 
 ## What changes
 
@@ -18,66 +18,66 @@ A new group, **Game-like**, on the hub between Shooting and Under pressure (`PR_
 ### 1. `point-shoot` · Point and shoot
 
 - line: Swap between pointing and shooting, as a milieu does.
-- trains: pointing, shooting · also: carreau, consistency · 12 boules · about 15 min · diagram `pointshoot` (6–8)
+- trains: pointing, shooting · also: carreau, consistency · 30 boules · about 30 min · diagram `pointshoot` (6–8)
 - why: In triples the middle player (le milieu) has to point and shoot in the same mène. Switching is hard: a different throw, a different stance, a different focus. This practises the switch itself.
 - setup:
   1. Mark 6, 7 and 8 m from your circle.
   2. Put the jack on the 6 m mark and a target boule on the same mark, about 1 m to one side.
-  3. The app alternates: point at the jack, then shoot the target.
-  4. After each pair, move both up a mark. Go up the marks twice.
+  3. Each round is 3 boules, one at a time: point, shoot, point, then shoot, point, shoot in the next round. The app tells you which. Pick up each boule once it's logged.
+  4. Move both up a mark each round: 6, 7 and 8 m three times, then a last round at 7 m.
 - kit: 4 boules (3 to throw, 1 as the target) · A jack · A tape measure · Chalk or markers for the distances
 - score: Pointing: tap where your boule finished. Shooting: tap Carreau, Hit, Touched or Miss.
 - tip: Reset fully between each one. A pointed boule thrown in a shooter's rhythm, or the other way round, is where the switch goes wrong.
 - `out: "shoot"`
-- rounds: for d = 6, 7, 8, 6, 7, 8: `{ k: "point", d, sit: "open", n: 1 }` then `{ k: "shoot", d, sit: "lone", n: 1 }` (12 single-boule rounds; existing calls and inputs)
+- rounds: 30 single-boule rounds in 10 ends of 3. End e (1–10) is at d = 6, 7, 8, 6, 7, 8, 6, 7, 8, 7; odd ends are point, shoot, point and even ends shoot, point, shoot. Each boule is its own round: `{ k: "point", d, sit: "open", n: 1 }` or `{ k: "shoot", d, sit: "lone", n: 1 }` (existing calls and inputs, the single-boule instruction). 15 pointed, 15 shot.
 
 ### 2. `up-down` · Up and down
 
-- line: Point well and the jack goes back. Miss and it comes in.
-- trains: pointing, range · also: consistency · 15 boules · about 15 min · diagram `updown`
-- why: Every boule decides where the next one is, so none of them is a throwaway. How far back you get shows your range with a bit of pressure on.
+- line: A good end and the jack goes back. A poor one and it comes in.
+- trains: pointing, range · also: consistency · 30 boules · about 30 min · diagram `updown`
+- why: Every end decides where the next one is, so none of them is a throwaway. How far back you get shows your range with a bit of pressure on.
 - setup:
   1. Mark 6, 7, 8, 9 and 10 m from your circle.
-  2. Start with the jack on the 6 m mark and point one boule.
-  3. Within 30 cm, move the jack back a metre. Further away, bring it in a metre. The app tells you where next.
+  2. Start with the jack on the 6 m mark and point 3 boules.
+  3. If 2 or more finish within 30 cm, move the jack back a metre. Otherwise bring it in a metre. The app tells you where next.
 - kit: 3 boules · A jack · A tape measure · Chalk or markers for the distances
 - score: Tap where each boule finished. Within 10 cm of the jack scores 5, within 30 cm 3, within 50 cm 1, further 0.
-- tip: Don't chase the far marks. A good boule at 7 m keeps you moving; a forced one at 9 m sends you back.
-- rounds: `{ updown: 15, k: "point", from: 6, min: 6, max: 10 }`
+- tip: Don't chase the far marks. A good end at 7 m keeps you moving; a forced one at 9 m sends you back.
+- rounds: `{ updown: 10, n: 3, k: "point", from: 6, min: 6, max: 10 }`
 
 ### 3. `up-down-shoot` · Up and down: shooting
 
-- line: Hit and the target goes back. Miss and it comes in.
-- trains: shooting · also: carreau, range, consistency · 15 boules · about 15 min · diagram `updown` (6–9)
-- why: The shooting version: a hit earns the next metre and a miss costs one, so every shot counts for something.
+- line: Hit 2 of 3 and the target goes back. Fewer and it comes in.
+- trains: shooting · also: carreau, range, consistency · 30 boules · about 30 min · diagram `updown` (6–9)
+- why: The shooting version: a good end earns the next metre and a poor one costs one, so every shot counts for something.
 - setup:
   1. Mark 6, 7, 8 and 9 m and draw a small circle round each mark.
-  2. Start with a boule on the 6 m mark and shoot it.
-  3. A carreau or a hit moves it back a metre. Touched or missed brings it in a metre. The app tells you where next.
+  2. Start with a boule on the 6 m mark and shoot it 3 times, putting it back after each shot.
+  3. Two or more carreaux or hits move it back a metre. Fewer bring it in a metre. The app tells you where next.
 - kit: 4 boules (3 to throw, 1 as the target) · A tape measure · Chalk
 - score: After each shot tap Carreau, Hit, Touched or Miss.
 - tip: Keep the same routine at every distance. When the target moves back, it's your eyes that need to adjust, not your swing.
 - `out: "shoot"`
-- rounds: `{ updown: 15, k: "shoot", from: 6, min: 6, max: 9 }`
+- rounds: `{ updown: 10, n: 3, k: "shoot", from: 6, min: 6, max: 9 }`
 
 ### 4. The `updown` entry (logger)
 
-A new entry alongside `{ pressure: n }` and `{ mix: n }`: n single-boule rounds whose distance depends on the boule before.
+A new entry alongside `{ pressure: n }` and `{ mix: n }`: `updown` rounds of `n` boules whose distance depends on the round before.
 
-- At Let's go it makes **only the first round**: `{ k, d: from, sit: "open" (point) or "lone" (shoot), n: 1 }`.
-- Each time a boule is logged, it makes the next round (until there are n): **good** (scored 3 or 5) → d + 1, up to `max`; otherwise → d − 1, down to `min`.
+- At Let's go it makes **only the first round**: `{ k, d: from, sit: "open" (point) or "lone" (shoot), n }`.
+- When a round's last boule is logged, it makes the next round (until there are `updown` rounds): a **good end** (2 or more of its 3 boules scored 3 or 5) → d + 1, up to `max`; otherwise → d − 1, down to `min`.
 - The rounds made so far are saved with the run, so a resumed session carries on at the right distance.
-- **Undo** removes the last boule and the round made after it, so the next distance is worked out again from the new last boule.
-- The top bar's "Round {n} of {n}" and the progress bar use n (15) from the start.
-- `prBoules` counts an `updown` entry as its n.
+- **Undo** removes the last boule logged. If that leaves a finished round short of its 3 boules, the empty round made after it goes too, and the next distance is worked out again once the round is finished.
+- The top bar's "Round {n} of {n}" and the progress bar use `updown` (10) from the start.
+- `prBoules` counts an `updown` entry as updown × n.
 
-**The end-of-round bar** for an updown round says where the next one is, in place of "This round: {n} of {n}":
+**The end-of-round bar** for an updown round shows "This round: {n} of {n}" as usual and, under it, where the next round is:
 
-- good and moving back: "Good. Back a metre: next at {n} m."
-- good at the max: "Good. Stay at {n} m."
-- not good and coming in: "In a metre: next at {n} m."
+- good end, moving back: "Good end. Back a metre: next at {n} m."
+- good end at the max: "Good end. Stay at {n} m."
+- not good, coming in: "In a metre: next at {n} m."
 - not good at the min: "Stay at {n} m."
-- the last boule: "This round: {n} of {n}" as usual, with **See my summary**.
+- the last round: nothing under it, and **See my summary** as usual.
 
 The call is the usual "Point at {n} m" or "Shoot the lone boule at {n} m".
 
@@ -118,15 +118,15 @@ Five groups: Your check-up, Pointing, Shooting, **Game-like**, Under pressure. 1
 
 ## Data and rules
 
-None. Up and down saves 15 rounds of one boule each, inside the rules' limit of 40 rounds.
+None. Point and shoot saves 30 rounds of one boule each and Up and down 10 rounds of 3, inside the rules' limit of 40 rounds (max 150, under 200).
 
 ## New text
 
 Every string in sections 1–3 (names, lines, why, set-up steps, kit items, score, tip), plus:
 
 - Game-like
-- Good. Back a metre: next at {n} m.
-- Good. Stay at {n} m.
+- Good end. Back a metre: next at {n} m.
+- Good end. Stay at {n} m.
 - In a metre: next at {n} m.
 - Stay at {n} m.
 - Furthest you reached: {n} m.
@@ -141,21 +141,22 @@ Keep "(le milieu)" in brackets in every language.
 - `hub: groups Your check-up,Pointing,Shooting,Game-like,Under pressure | cards 18`
 - `game-like group: Point and shoot,Up and down,Up and down: shooting`
 - `every session: diagram true | why true | tip true` (all 18)
-- `data: boules match true` (an `updown` entry counts as its n)
+- `sizes: 30 boules every session but Precision card 20, Sudden death 8 | true`
+- `data: boules match true` (an `updown` entry counts as updown × n)
 
 **tests/app-practice-logger.js:**
 
-- `point-shoot: rounds 12 | kinds point,shoot,point,shoot… true | d 6,6,7,7,8,8,6,6,7,7,8,8`
-- `up-down start: rounds made 1 | call Point at 6 m | Round 1 of 15`
-- `up-down 5 at 6 m: next at 7 m | bar Good. Back a metre: next at 7 m.`
-- `up-down 0 at 7 m: next at 6 m | 0 at 6 m: Stay at 6 m.`
-- `up-down 3 at 10 m: Good. Stay at 10 m.`
-- `up-down undo: rounds made back to 2 | next distance recalculated true`
+- `point-shoot: rounds 30 | first end point,shoot,point | second end shoot,point,shoot | end d 6,7,8,6,7,8,6,7,8,7 | points 15 shoots 15`
+- `up-down start: rounds made 1 | call Point at 6 m | Round 1 of 10`
+- `up-down 5,3,0 at 6 m: next at 7 m | bar Good end. Back a metre: next at 7 m.`
+- `up-down 3,1,0 at 7 m: next at 6 m | at 6 m 0,0,1: Stay at 6 m.`
+- `up-down 5,5,3 at 10 m: Good end. Stay at 10 m.`
+- `up-down undo after a finished round: rounds made back to 1 | next distance recalculated true`
 - `up-down reload: carry on at 8 m true`
-- `up-down-shoot: Hit at 9 m: Good. Stay at 9 m. | Touched at 6 m: Stay at 6 m.`
+- `up-down-shoot: Hit,Carreau,Miss at 9 m: Good end. Stay at 9 m. | Touched,Miss,Hit at 6 m: Stay at 6 m.`
 - `insight up-down: Furthest you reached: 9 m.`
 - `insight point-shoot: Pointing: 2.8 per boule. Shooting: 3.2 per boule.`
-- `saved up-down: rounds 15 | each n 1 true | arrays in arrays false`
+- `saved up-down: rounds 10 | each n 3 true | arrays in arrays false`
 
 **tests/app-practice-chart.js:**
 
@@ -166,9 +167,9 @@ Plus `errs []` in each.
 
 ## Notes for the builder
 
-- `pressure`, `mix` and `updown` all turn into single-boule rounds; keep one function that expands them, with `updown` growing the list as boules are logged rather than all at once.
-- Up and down's max total is 75; `total <= max` holds as for any session.
-- Look at the screenshots of the hub (five groups), the three guides, an up-down end bar ("Good. Back a metre…") and its summary at 390 px in light and dark.
+- `pressure`, `mix` and `updown` all turn into rounds; keep one function that expands them, with `updown` growing the list as rounds finish rather than all at once.
+- Point and shoot's summary has one row per boule (30 rows), as Sudden death has one per pressure boule.
+- Look at the screenshots of the hub (five groups), the three guides, an up-down end bar ("Good end. Back a metre…") and its summary at 390 px in light and dark.
 
 ## Open questions
 
