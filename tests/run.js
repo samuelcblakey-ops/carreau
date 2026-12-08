@@ -877,6 +877,7 @@ const SUITES = {
       /opens on the grid: true/, /page: Hall of Fame \| country GB-ENG \| has the card true \| view link true \| no competition watched true/, /all countries: has the card true/,
       /deep link: true \| tid not taken as a competition true/, /visitor marks gone: denied permission-denied/, /archived entry: gone true/, /after archive: true false/,
       /admin hide: ok/, /hidden: card shown false \| list still loads true/, /hidden link: That entry isn't in the Hall of Fame any more\./, /errs \[\]/],
+    'web-login-link.js': [/^login link: logged in true \| within 15 s true \| address #login \| org \{"active":true,"canCreate":true\}$/m, /^second link on a logged-in phone: code kept true$/m, /^errs \[\]$/m],
     'web-featured.js': [/move: moved tai2wt9p \| listed false featured true \| other fields untouched true \| games untouched true/, /move runs once: true/,
       /sharing option: true/, /organiser ticks it: featured true \| listed false/, /organiser picker: Your competitions:[^|]*Featured Open/,
       /front page sections: (World Championships live,)?Featured,Examples \| featured: [^\n]*Featured Open/, /visitor picker: Featured:[^|]*Featured Open[^|]* \| Examples:/,
