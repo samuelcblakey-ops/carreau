@@ -366,7 +366,7 @@ const { chromium } = require('playwright'), fs = require('fs');
     const pr = S.modal.copied || '';
     L.push('flyer prompt full: ' + pr.replace(/Date: \\w+ \\d+ \\w+ \\d{4}\\./, 'Date: <date>.'));
     q('#modal [data-act="close"]').click(); await w(100);
-    await S.store.setCal('cFly', mk('cFly', { name: 'Summer Singles', venue: 'Baldock Green', fmt: 'singles', date: '2026-12-06' }));
+    await S.store.setCal('cFly', mk('cFly', { name: 'Summer Singles', venue: 'Baldock Green', fmt: 'singles', date: '2030-12-01' }));
     await sheet('cFly'); q('#modal [data-act="poster-flyer-prompt"]').click(); await w(200);
     const p2 = S.modal.copied || '';
     L.push('flyer prompt: name ' + pr.includes('Title: Spring Triples. ') + ' | Leave the bottom-right corner empty ' + pr.includes('Leave the bottom-right corner empty, a plain square about a fifth') + ' | fee left out when empty ' + (!p2.includes('Entry fee') && pr.includes('Entry fee: £5 per player. ')));

@@ -342,7 +342,7 @@ const SUITES = {
       /^flyer corners: bottom left true \| top right true \| top left true \| file image\/jpeg Spring Triples flyer\.jpg \| thumbnail corner true$/m,
       /^flyer prompt full: Design a poster advertising a pétanque competition\. Shape: portrait A4\. Spell every detail exactly as written here and add nothing else: Title: Spring Triples\. Date: <date>\. Check-in from 09:00\. Play starts 10:00\. Venue: Hitchin Town Cricket Club, Lucas Lane, Hitchin SG5 2JB\. Format: Triples · Swiss\. Who can enter: Open to all, Veterans\. Entry fee: £5 per player\. Prizes: Prize fund £300\. Contact: Jane, 07700 900123\. Leave the bottom-right corner empty, a plain square about a fifth of the poster's width, for a QR code that will be added later\. No recognisable real people, brands or famous landmarks\.$/m,
       /^flyer prompt: name true \| Leave the bottom-right corner empty true \| fee left out when empty true$/m,
-      /^flyer prompt short: Title: Summer Singles\. Date: Sunday 6 December 2026\. Venue: Baldock Green\. Format: Singles\. Who can enter: Open to all\.$/m,
+      /^flyer prompt short: Title: Summer Singles\. Date: Sunday 1 December 2030\. Venue: Baldock Green\. Format: Singles\. Who can enter: Open to all\.$/m,
       /^listing flyer 1100: shown true \| alt Flyer for Spring Triples \| above the details true \| width at most 360 \| no sideways scroll true \| rows show flyers 0$/m,
       /^listing flyer 390: shown true \| alt Flyer for Spring Triples \| above the details true \| width full \| no sideways scroll true \| rows show flyers 0$/m,
       /^flyer tapped: new tab true$/m,
