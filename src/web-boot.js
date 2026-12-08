@@ -563,7 +563,8 @@ async function joinTeam(tid, teamId, code) {
     const t = S.tournaments[tid]; const nm = t?.teams?.find(e => e.id === teamId)?.name; toast(`This phone now enters scores for ${nm || "your team"}.`); return true; }
   catch (e) { console.error(e); toast("That team link didn't work. Ask the organiser for a new one."); return false; }
 }
-async function joinWithCode(tid, raw) {
+// quiet: say nothing when the code doesn't work (the organiser login page tries a competition's code after its own, login-takes-comp-code)
+async function joinWithCode(tid, raw, quiet = false) {
   const tm = /^t-([A-Za-z0-9]+)-([A-Z0-9]+)$/.exec(String(raw || "")); if (tm && tid && AUTH.user) return joinTeam(tid, tm[1], tm[2]);
   const pk = /^pk-([A-Z0-9]+)-([A-Z0-9]+)$/.exec(String(raw || "")); if (pk && tid && AUTH.user) return joinPick(tid, pk[1], pk[2]);
   const code = String(raw || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
@@ -577,7 +578,7 @@ async function joinWithCode(tid, raw) {
       return true;
     } catch (e) { /* not this role: try the next */ }
   }
-  toast("That code didn't work. Check it with the organiser.");
+  if (!quiet) toast("That code didn't work. Check it with the organiser.");
   return false;
 }
 
@@ -778,7 +779,15 @@ async function orgLogin(raw) {
   if (!code) { ORG.err = "Type the code you were given."; render(); return; }
   ORG.busy = true; ORG.err = ""; render();
   try { await setDoc(doc(FB.db, "organisers", AUTH.user.uid), { code, at: Date.now() }); ORG.busy = false; toast("You're logged in as an organiser."); history.replaceState(null, "", "#login"); render(); }
-  catch (e) { console.error(e); ORG.busy = false; ORG.err = "That code isn't valid or has expired. Check it with the SN Pétanque admin."; render(); }
+  catch (e) {
+    // not an organiser login code: it may be the organiser (or scorer) code of the competition this device came from, which Sharing
+    // shows ("Organiser code: …") and which can't be typed anywhere else while organiser login is on (login-takes-comp-code)
+    const tid = S.tid, t = tid ? S.tournaments[tid] : null;
+    if (t && !S.permFn(t).edit && await joinWithCode(tid, code, true)) {
+      ORG.busy = false; ORG.err = ""; ORG.prefill = ""; S.overlayView = null; history.replaceState(null, "", "#" + tid); render(); return;
+    }
+    console.error(e); ORG.busy = false; ORG.err = "That code isn't valid or has expired. Check it with the SN Pétanque admin."; render();
+  }
 }
 async function orgLogout() {
   try { await deleteDoc(doc(FB.db, "organisers", AUTH.user.uid)); } catch (e) { console.error(e); }
