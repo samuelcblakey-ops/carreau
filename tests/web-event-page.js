@@ -16,10 +16,16 @@ const { chromium } = require('playwright'), http = require('http');
   await A.evaluate(async () => { const C = window.__carreau, S = C.S, made = C.T();
     const comp = (id, name) => { const t = JSON.parse(JSON.stringify(made)); Object.assign(t, { id, name, checkin: false, wizard: false, system: 'swiss', swissRounds: 3, _new: true, created: Date.now() });
       t.teams = ['Italy (ITA)', 'France (FRA)', 'Thailand (THA)', 'Spain (ESP)'].map((name, i) => ({ id: 'e' + i, name, players: ['a', 'b', 'c'], active: true })); return t; };
-    const tri = comp('tkpo1655', "Men's Triples"); tri.pick = { on: true, rounds: [{ id: 'p1', name: 'Round 1', src: 'swiss:1' }, { id: 'p2', name: 'Round 2', src: 'swiss:2' }] };
-    tri.pickClose = { p1: Date.now() - 6e4, p2: Date.now() + 72e5 }; // round 1 closed: the leaderboard is the table
+    const tri = comp('tkpo1655', "Men's Triples");
     for (const t of [tri, Object.assign(comp('tefa7z63', 'Nations Cup'), { teams: [] }), comp('td9rqc9j', 'Precision Shooting')]) { await S.store.setTournament(t); S.tournaments[t.id] = t; } });
   await w(2000);
+  // the admin switches Pick the Winner on (only the admin may, from the start too: rules-login-gaps)
+  const ADMIN = require('fs').readFileSync(require('path').join(__dirname, '..', 'firestore.rules'), 'utf8').match(/token\.email in \['([^']+)'/)[1];
+  const ADP = await mk('admin'); await ADP.goto(base + '#admin'); await ADP.waitForFunction(() => !!window.__testGoogle, null, { timeout: 30000 }); await w(1500);
+  await ADP.evaluate(e => window.__testGoogle(e), ADMIN); await w(3500);
+  await ADP.evaluate(() => window.__testRaw.update('tournaments/tkpo1655', { pick: { on: true, rounds: [{ id: 'p1', name: 'Round 1', src: 'swiss:1' }, { id: 'p2', name: 'Round 2', src: 'swiss:2' }] },
+    pickClose: { p1: Date.now() - 6e4, p2: Date.now() + 72e5 } })); // round 1 closed: the leaderboard is the table
+  await ADP.close(); await w(1500);
   await A.goto(base + '#tkpo1655'); await w(3000);
   await A.click('[data-tab="draw"]'); await w(400); await A.click('[data-act="first-draw"]'); await w(3000);
   // what an organiser could change on Draw & results: the score dialog behind a game, the draw's own buttons and fields
