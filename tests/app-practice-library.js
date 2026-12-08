@@ -10,8 +10,10 @@ const { chromium } = require('playwright');
   const out = await p.evaluate(async () => { const C = window.__carreau, S = C.S, w = ms => new Promise(r => setTimeout(r, ms)), q = s => document.querySelector(s), qa = s => [...document.querySelectorAll(s)]; const L = [];
     const txt = e => e ? e.textContent.replace(/\s+/g, ' ').trim() : null; try {
     location.hash = '#practice'; await w(250);
-    L.push(`hub: groups ${qa('.pr-gh').map(txt).join(',')} | cards ${qa('.pr-card').length}`);
+    L.push(`hub: groups ${qa('.pr-gh').map(txt).join(',')} | cards ${qa('.pr-card').length}`, `hub cards match the data: ${qa('.pr-card').length === C.PRACTICE.length}`);
     const c = q('.pr-card[data-pr="the30"]'); L.push(`card the30: ${txt(c.querySelector('.pr-card-n'))} | chips ${c.querySelectorAll('.pr-chip').length} | meta ${txt(c.querySelector('.pr-meta'))}`);
+    { const pl = q('.pr-card[data-pr="point-ladder"]'); L.push(`card point-ladder: meta ${txt(pl.querySelector('.pr-meta'))}`); }
+    { const odd = { 'precision-card': 20, 'sudden-death': 8 }; L.push(`sizes: 30 boules every session but Precision card 20, Sudden death 8 | ${C.PRACTICE.every(s => s.boules === (odd[s.id] || 30) && C.prBoules(s) === s.boules)}`); }
     q('.pr-card[data-pr="point-ladder"]').click(); await w(250);
     L.push(`open point-ladder: hash ${location.hash} | heading ${txt(q('.pr-gn'))}`);
     L.push(`guide sections: ${qa('.pr-guide h3').map(txt).join(',')}`);
@@ -24,11 +26,11 @@ const { chromium } = require('playwright');
       if (q('.pr-guide svg.pr-dg[role="img"]')?.getAttribute('aria-label') === 'Set-up for ' + s.name && q('.pr-guide svg circle, .pr-guide svg rect')) ok.d++;
       if (q('.pr-guide')?.textContent.includes(s.why)) ok.why++; if (q('.pr-tip p')?.textContent === s.tip) ok.tip++; }
     const n = C.PRACTICE.length; L.push(`every session: diagram ${ok.d === n} | why ${ok.why === n} | tip ${ok.tip === n} (${n})`);
-    location.hash = '#practice.nope'; await w(200); L.push(`unknown id: hub ${qa('.pr-card').length === 10 && !q('.pr-guide')}`);
+    location.hash = '#practice.nope'; await w(200); L.push(`unknown id: hub ${qa('.pr-card').length === C.PRACTICE.length && !q('.pr-guide')}`);
     location.hash = '#practice.blocker'; await w(200); q('.pr-guide a[href="#practice"]').click(); await w(250);
     L.push(`back: hash ${location.hash} | cards ${qa('.pr-card').length}`);
     L.push(`phone 390: no sideways scroll ${document.documentElement.scrollWidth <= innerWidth} | cards 44px ${qa('.pr-card, .pr-guide .btn, #pr-box .btn').every(e => e.getBoundingClientRect().height >= 44)}`);
-    const r = C.PRACTICE.find(s => s.id === 'the30').rounds; L.push(`data: rounds the30 ${r.length} | boules match ${C.PRACTICE.every(s => C.prBoules(s) === s.boules)}`);
+    const r = C.PRACTICE.find(s => s.id === 'the30').rounds; L.push(`data: rounds the30 ${r.length} | rounds point-ladder ${C.PRACTICE.find(s => s.id === 'point-ladder').rounds.length} | boules match ${C.PRACTICE.every(s => C.prBoules(s) === s.boules)}`);
   } catch (e) { L.push('ERROR ' + e.message + ' ' + e.stack); } return L; });
   out.forEach(l => console.log(l));
   const shot = async (hash, name) => { await p.evaluate(h => { location.hash = h; }, hash); await p.waitForTimeout(250); await p.screenshot({ path: `test-results/${name}.png`, fullPage: true }); };
