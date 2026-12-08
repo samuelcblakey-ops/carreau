@@ -52,6 +52,9 @@ const { chromium } = require('playwright');
       L.push(`shooting counts shotway: ${sa('shooting')} | carreau counts shotway: ${sa('carreau')} | versatility set-ups include shotway: ${sa('versatility')}`); }
     const mj = [mk('moving-jack', 0, [['point', 9, 'open', rep(5, 9)]])];
     L.push(`moving jack 9 m boules: in Range ${area(mj, 'range').n === 9} | in Pointing ${area(mj, 'pointing').n > 0}`);
+    // the Game-like group (practice-game-like): plain open pointing and lone shooting, so they count as they are
+    L.push(`up-down 9 and 10 m boules: in Range ${area([mk('up-down', 0, [['point', 9, 'open', rep(5, 6)], ['point', 10, 'open', rep(3, 3)]])], 'range').n === 9} | point-shoot shots: in Shooting ${area([mk('point-shoot', 0, [['shoot', 7, 'lone', rep(5, 12)]])], 'shooting').n === 12}`);
+    { const d = document.createElement('div'); d.innerHTML = C.prAreaDetail('pointing', { value: 50, need: 0 }, null); L.push(`to work on it Pointing: ${[...d.querySelectorAll('a.btn')].map(e => e.textContent.trim()).join(',')}`); }
     { const d = document.createElement('div'); d.innerHTML = C.prAreaDetail('versatility', { value: 50, need: 0 }, null); L.push(`to work on it Versatility: ${[...d.querySelectorAll('a.btn')].map(e => e.textContent.trim()).join(',')}`); }
     return L; });
   // a half-faded chart, then an area that's faded

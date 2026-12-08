@@ -148,6 +148,37 @@ const { chromium } = require('playwright');
     await go('#practice.sudden-death.go');
     return L; });
   await shot('practice-promote');
+  // the Game-like group (practice-game-like): Point and shoot, and Up and down, whose next round depends on the last
+  await step(async () => { const { q, w, txt, act, run, go } = window.__h; const L = [], C = window.__carreau, find = id => C.PRACTICE.find(s => s.id === id);
+    const ps = C.prMakeRounds(find('point-shoot'));
+    L.push(`point-shoot: rounds ${ps.length} | first end ${ps.slice(0, 3).map(r => r.k).join(',')} | second end ${ps.slice(3, 6).map(r => r.k).join(',')} | end d ${ps.filter((r, i) => i % 3 === 0).map(r => r.d).join(',')} | points ${ps.filter(r => r.k === 'point').length} shoots ${ps.filter(r => r.k === 'shoot').length}`);
+    await go('#practice.up-down.go'); if (q('[data-act="pr-replace"]')) await act('pr-replace'); await act('pr-go');
+    L.push(`up-down start: rounds made ${run().rounds.length} | call ${txt(q('.pr-call'))} | ${txt(q('.pr-top-r'))}`);
+    const end = async ss => { for (const s of ss) await act('pr-quick', s); };
+    await end([5, 3, 0]); L.push(`up-down 5,3,0 at 6 m: next at ${run().rounds[1].d} m | bar ${txt(q('#pr-ud'))}`);
+    await act('pr-undo'); const back = run().rounds.length; await act('pr-undo'); await end([0, 0]); const re = run().rounds[1].d === 6 && txt(q('#pr-ud')) === 'Stay at 6 m.';
+    await act('pr-undo'); await act('pr-undo'); await end([3, 0]); L.push(`up-down undo after a finished round: rounds made back to ${back} | next distance recalculated ${re && run().rounds[1].d === 7}`);
+    await act('pr-next'); await end([3, 1, 0]); const at7 = run().rounds[2].d; await act('pr-next'); await end([0, 0, 1]);
+    L.push(`up-down 3,1,0 at 7 m: next at ${at7} m | at 6 m 0,0,1: ${txt(q('#pr-ud'))}`);
+    await act('pr-next'); await end([5, 5, 0]); await act('pr-next'); await end([5, 5, 5]); await act('pr-next');
+    const u = C.prUD({ sc: 'up-down' }), us = C.prUD({ sc: 'up-down-shoot' }), r = (d, ss) => ({ d, b: ss.map(s => ({ s })) });
+    L.push(`up-down 5,5,3 at 10 m: ${C.prUDNote(u, r(10, [5, 5, 3]))}`);
+    L.push(`up-down-shoot: Hit,Carreau,Miss at 9 m: ${C.prUDNote(us, r(9, [3, 5, 0]))} | Touched,Miss,Hit at 6 m: ${C.prUDNote(us, r(6, [1, 0, 3]))}`);
+    L.push(`insight up-down: ${C.prInsights([6, 7, 8, 9, 8, 7].map(d => ({ k: 'point', d, sit: 'open', n: 3, b: [5, 3, 0].map(s => ({ s, x: null, y: null })) })), 'up-down').find(x => /^Furthest/.test(x))}`);
+    let pi = 0, si = 0; const sc = r => r.k === 'point' ? [5, 5, 5, 5, 5, 5, 3, 3, 3, 3, 0, 0, 0, 0, 0][pi++] : [5, 5, 5, 5, 5, 5, 5, 5, 5, 3, 0, 0, 0, 0, 0][si++];
+    L.push(`insight point-shoot: ${C.prInsights(ps.map(r => ({ ...r, b: [{ s: sc(r), x: null, y: null }] })), 'point-shoot').find(x => /^Pointing:/.test(x))}`);
+    return L; });
+  await shot('practice-updown');
+  await p.reload(); await p.waitForTimeout(300); await setup();
+  await step(async () => { const { q, w, txt, act, run, go } = window.__h; const L = [];
+    await go('#practice'); await go('#practice.up-down.go'); L.push(`up-down reload: carry on at 8 m ${txt(q('.pr-call')) === 'Point at 8 m' && run().rounds.length === 6}`);
+    for (let i = 0; i < 5; i++) { for (const s of [5, 3, 0]) await act('pr-quick', s); if (i < 4) await act('pr-next'); }
+    await act('pr-next'); await w(200); const d = window.__saved[window.__saved.length - 1];
+    const nested = o => Array.isArray(o) ? o.some(x => Array.isArray(x) || nested(x)) : o && typeof o === 'object' ? Object.values(o).some(nested) : false;
+    L.push(`saved up-down: rounds ${d.rounds.length} | each n 3 ${d.rounds.every(r => r.b.length === 3)} | arrays in arrays ${nested(d)}`);
+    await go('#practice.up-down-shoot.go'); await act('pr-go'); await act('pr-shot', 3);
+    await go('#practice.sudden-death.go');
+    return L; });
   // the new scenes in French (practice-scenes)
   await p.click('[data-act="lang-menu"]'); await p.waitForTimeout(60); await p.click('[data-lang="fr"]'); await p.waitForTimeout(300);
   console.log('French scene p9: ' + await p.evaluate(() => window.__carreau.tr(window.__carreau.PR_SCENES.p9)));
