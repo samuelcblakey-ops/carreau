@@ -51,13 +51,16 @@ const { chromium } = require('playwright');
     await go('#practice'); const c = q('#pr-carry');
     L.push(`reload mid-round: carry on card ${!!c} | ${txt(c?.querySelector(':scope > span[data-notr]'))}`);
     c.querySelector('a.btn').click(); await w(250);
-    L.push(`carry on: boules kept ${qa('.pr-dots span.on').length === 2 && /Round 2 of 5/.test(txt(q('.pr-top-r')))}`);
+    L.push(`carry on: boules kept ${qa('.pr-dots span.on').length === 2 && /Round 2 of 10/.test(txt(q('.pr-top-r')))}`);
     await act('pr-quick', 0); L.push(`round done: ${txt(q('#pr-endbar span'))} | next ${!!q('[data-act="pr-next"]')}`); return L; });
   await shot('practice-endbar');
   await step(async () => { const { q, qa, w, txt, act, run, tap } = window.__h; const L = [];
     await act('pr-next'); await tap(0, -20); await tap(0, -40); await tap(5, 5); 
     await act('pr-next'); await tap(0, -25); await tap(0, -15); await tap(0, 0);
     await act('pr-next'); await tap(3, -3); await act('pr-quick', 1); await act('pr-quick', 1);
+    const order = run().rounds.map(r => r.d).join(','); // 30 boules (practice-30-boules): up the ladder and back down; rounds 6 to 10 all Further
+    for (let i = 0; i < 5; i++) { await act('pr-next'); for (let j = 0; j < 3; j++) await act('pr-quick', 0); }
+    L.push(`ladder order: ${order}`);
     L.push(`last round button: ${txt(q('[data-act="pr-next"]'))}`);
     await act('pr-next'); await w(150);
     L.push(`summary: total ${txt(q('.pr-total'))} | ${txt(q('.pr-outof'))} | rows ${qa('.pr-row').length}`);
@@ -77,13 +80,19 @@ const { chromium } = require('playwright');
   await step(async () => { const { q, qa, w, txt, act, run, tap, go } = window.__h; const L = [];
     await go('#practice.blocker.go'); L.push(`start another while unfinished: asks ${!!q('#pr-ask') && /unfinished Shooting ladder/.test(txt(q('#pr-ask')))}`);
     q('#pr-ask a.btn').click(); await w(250);
-    for (const s of [3, 3]) await act('pr-shot', s); await act('pr-next'); for (const s of [0, 0, 0]) await act('pr-shot', s); await act('pr-next'); for (const s of [0, 0, 1]) await act('pr-shot', s); await act('pr-next'); await w(100);
+    for (const s of [3, 3]) await act('pr-shot', s); await act('pr-next'); for (const s of [0, 0, 0]) await act('pr-shot', s); await act('pr-next'); for (const s of [0, 0, 1]) await act('pr-shot', s); await act('pr-next');
+    for (let i = 0; i < 6; i++) { for (const s of [0, 0, 0]) await act('pr-shot', s); await act('pr-next'); } await w(100); // rounds 5 to 10 (practice-30-boules)
     L.push(`insight carreau: ${qa('.pr-ins li').map(txt).find(x => /^Carreaux/.test(x))}`);
     await go('#practice.shoot-jack.go'); await act('pr-go'); const jb = qa('.pr-shot b').map(txt).join(',');
     await go('#practice.precision-card.go'); await act('pr-replace'); await act('pr-go'); const cb = qa('.pr-pad button').map(txt).join(',');
     L.push(`shooting: buttons ${window.__sb} | jack buttons ${jb} | card buttons ${cb}`);
     await go('#practice.front.go'); await act('pr-replace'); await act('pr-go'); await tap(0, -35); await tap(0, -10); await tap(0, 30); const fb = run().rounds[0].b.map(x => x.s);
     L.push(`front: zone ${fb[0]} at y -35 | near ${fb[1]} at y -10 | ${fb[2]} at y 30`);
+    // Three ways in's round 10 (practice-30-boules): their best throw, left out of the technique insight
+    await go('#practice.three-ways.go'); await act('pr-replace'); await act('pr-go');
+    for (let i = 0; i < 9; i++) { for (let j = 0; j < 3; j++) await act('pr-quick', 0); await act('pr-next'); }
+    const tw = window.__carreau.prMakeRounds(window.__carreau.PRACTICE.find(s => s.id === 'three-ways')).map(r => ({ ...r, b: Array(3).fill({ s: { roulette: 1, demi: 3, portee: 0 }[r.tech] ?? 5, x: null, y: null }) }));
+    L.push(`three-ways round 10: ${txt(q('.pr-call'))} | technique insight ignores it ${window.__carreau.prInsights(tw).includes('Your best throw today: half-lob.')}`);
     // pressure boules are made at Let's go: half point (6–10 m), half shoot (6–9 m), a scene each, never the same twice running
     const C = window.__carreau, s30 = C.PRACTICE.find(s => s.id === 'the30'); let ok = true, pd = [], sd = [], last;
     for (let i = 0; i < 300; i++) { const rs = C.prMakeRounds(s30), pr = rs.filter(r => r.p); last = rs;
