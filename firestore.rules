@@ -119,9 +119,11 @@ service cloud.firestore {
     match /tournaments/{tid} {
       allow get: if resource.data.get('archived', false) != true || isAdmin();
       allow list: if isAdmin() || resource.data.archived == false;
+      // a new competition: a Pick the Winner game (pick, pickClose) is the admin's alone, from the start too (rules-login-gaps)
       allow create: if signedIn() && request.resource.data.ownerUid == request.auth.uid
                     && (isAdmin() || (request.resource.data.get('orgCode', '') == '' && orgIdNew(request.resource.data.get('orgId', ''))))
-                    && (isAdmin() || request.resource.data.get('listed', false) != true) && request.resource.data.get('featured', false) is bool;
+                    && (isAdmin() || request.resource.data.get('listed', false) != true) && request.resource.data.get('featured', false) is bool
+                    && (isAdmin() || !request.resource.data.keys().hasAny(['pick', 'pickClose']));
       // a Pick the Winner game (pick, pickClose) is set up by the admin only (pick-game-admin-only)
       allow update: if ((canEdit(tid) && resource.data.get('archived', false) != true) || isAdmin()) && flagsOk(tid)
                     && (isAdmin() || !request.resource.data.diff(resource.data).affectedKeys().hasAny(['pick', 'pickClose']))
@@ -133,7 +135,10 @@ service cloud.firestore {
 
       match /private/{docId} {
         allow read: if (docId == 'codes' || docId == 'teamcodes' || docId == 'livecode' || docId == 'payments') && canEdit(tid);
-        allow write: if (docId == 'codes' && (owns(tid) || isAdmin())) || ((docId == 'teamcodes' || docId == 'livecode') && canEdit(tid))
+        // the codes are written once, when the competition is made; with organiser login on, the device that made it can't write
+        // them again (rules-login-gaps: an old owner rewrote them, joined with the new code and took the competition back)
+        allow write: if (docId == 'codes' && (isAdmin() || (owns(tid) && (!loginOn() || !exists(/databases/$(database)/documents/tournaments/$(tid)/private/codes)))))
+                     || ((docId == 'teamcodes' || docId == 'livecode') && canEdit(tid))
                      || (docId == 'payments' && canEdit(tid) && (request.resource == null
                          || (request.resource.data.keys().hasOnly(['paid']) && request.resource.data.paid is map)));
       }
@@ -148,7 +153,8 @@ service cloud.firestore {
                && request.resource.data.code == get(/databases/$(database)/documents/tournaments/$(tid)/private/teamcodes).data.get(request.resource.data.teamId, '#'))
            || (request.resource.data.role == 'live' && request.resource.data.code is string && request.resource.data.code.size() > 0
                && request.resource.data.code == get(/databases/$(database)/documents/tournaments/$(tid)/private/livecode).data.get('code', '#')));
-        allow delete: if signedIn() && (request.auth.uid == uid || owns(tid) || isAdmin());
+        // the device itself, the admin, or (organiser login off) the device that made the competition
+        allow delete: if signedIn() && (request.auth.uid == uid || isAdmin() || (owns(tid) && !loginOn()));
       }
 
       match /matches/{mid} {
