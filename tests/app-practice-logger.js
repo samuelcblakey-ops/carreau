@@ -141,6 +141,10 @@ const { chromium } = require('playwright');
     let k = 0; const ip = C.prInsights(fill('promote', () => k++ < 12 ? 3 : 0)); L.push(`insight promote: ${ip.find(x => /^Pushed/.test(x))}`);
     k = 0; const ih = C.prInsights(fill('behind', () => k++ < 14 ? 5 : 0)); L.push(`insight behind: ${ih.find(x => /^In the zone/.test(x))}`);
     L.push(`phone 390: target fits ${f1 && f2 && f3}`);
+    // three ways to shoot (practice-shooting-more)
+    const sw = C.prMakeRounds(find('shoot-ways')); L.push(`shoot-ways: rounds ${sw.length} | calls ${[0, 3, 6, 9].map(i => C.prCall(sw[i])).join(',')}`);
+    L.push(`shoot-ways rows: ${[0, 3, 6, 9].map(i => C.prShort(sw[i])).join(',')}`);
+    L.push(`insight shoot-ways: ${C.prInsights(fill('shoot-ways', r => !r.tech ? 5 : r.tech === 'devant' ? 3 : r.tech === 'fer' ? 1 : 0)).find(x => /^Your best shot/.test(x))}`);
     await go('#practice.sudden-death.go');
     return L; });
   await shot('practice-promote');
