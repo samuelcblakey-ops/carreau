@@ -8,6 +8,8 @@
 #   - the website to GitHub Pages
 #   - the Firestore security rules to Firebase (once the FIREBASE_SERVICE_ACCOUNT secret is set)
 # To redeploy main without a new merge: Actions → CI/CD → Run workflow (branch main). It tests, then deploys.
+# The deploy also copies Petanque England's playing calendar (pe-calendar.json); pe-calendar.yml starts a run here
+# when that calendar changes.
 name: CI/CD
 
 on:
@@ -113,6 +115,17 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
+      # Petanque England's playing calendar for the #petanque-england page (tools/pe-calendar.js). If their page can't be
+      # read, the copy that's live now goes out again, so a release never empties the page. Never fails the deploy.
+      - name: Petanque England calendar
+        run: |
+          node tools/pe-calendar.js --out dist/pe-calendar.json && exit 0
+          if curl -fsS --retry 2 -m 30 https://snpetanque.com/pe-calendar.json -o "$RUNNER_TEMP/pe-calendar.json"; then
+            mv "$RUNNER_TEMP/pe-calendar.json" dist/pe-calendar.json
+            echo "::warning::Petanque England's calendar couldn't be read; the copy that was live goes out again."
+          else
+            echo "::warning::Petanque England's calendar couldn't be read and there's no live copy; the page will say it couldn't be loaded."
+          fi
       - name: Deploy Firestore rules
         env:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}

@@ -509,6 +509,10 @@ span.medal:empty{min-width:12px;width:12px;height:12px;padding:0;margin-right:6p
 /* a postponed or cancelled listing (calendar-cancel): a pill on its row, its name struck through when cancelled, a notice on the full listing */
 .cal-st{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:700;color:var(--jack-ink);background:var(--jack-soft);border:1px solid var(--jack)}.cal-st.cal-st-cancelled{color:var(--danger);background:var(--danger-soft);border-color:var(--danger)}
 .cal-row.cal-cancelled .cal-name b,.cal-card.cal-cancelled h3{text-decoration:line-through;text-decoration-thickness:2px}
+/* Petanque England's calendar (#petanque-england): rows to read, not to tap; and the way to it from the Season Calendar */
+.pe-row{cursor:default;border-left-color:var(--accent)}.pe-row:hover{background:none}.pe-foot .row{flex-wrap:wrap}
+.pe-link{gap:12px;align-items:center;flex-wrap:nowrap;min-height:44px;color:var(--ink);text-decoration:none;border-left:4px solid var(--accent)}.pe-link > .stack{flex:1;min-width:0}.pe-link:hover{background:var(--surface-2)}.pe-link-go{font-size:26px;line-height:1;color:var(--muted)}
+@media (max-width:560px),(pointer:coarse){.pe-page .btn{min-height:44px;display:inline-flex;align-items:center}}
 .cal-status-note{gap:4px;border-color:var(--jack);background:var(--jack-soft)}.cal-status-note.cal-st-cancelled{border-color:var(--danger);background:var(--danger-soft)}.cal-status-note b{overflow-wrap:anywhere}.cal-st-cancelled > b{color:var(--danger)}
 .cal-ent-st.cal-st-cancelled{border-color:var(--danger);background:var(--danger-soft);color:var(--danger)}.cal-status-set .cal-who .hof-chip[aria-pressed=true].cal-st-c{border-color:var(--danger)}.cal-status-set input{font-size:16px}
 .cal-facts{display:grid;grid-template-columns:10em minmax(0,1fr);gap:6px 14px;margin:0}.cal-facts > div{display:contents}.cal-facts dt{font-weight:600;color:var(--muted);font-size:14px}.cal-facts dd{margin:0;overflow-wrap:anywhere}
@@ -1486,6 +1490,14 @@ Object.assign(LANG_TEXT.de, {"Add to calendar": "Zum Kalender hinzufügen", "Ope
 Object.assign(LANG_TEXT.nl, {"Add to calendar": "Toevoegen aan agenda", "Open in Maps": "Openen in Maps"});
 Object.assign(LANG_TEXT.pt, {"Add to calendar": "Adicionar ao calendário", "Open in Maps": "Abrir no Maps"});
 Object.assign(LANG_TEXT.th, {"Add to calendar": "เพิ่มลงในปฏิทิน", "Open in Maps": "เปิดในแผนที่"});
+// Petanque England calendar page (pe-calendar)
+Object.assign(FR_TEXT, {"Petanque England calendar": "Calendrier de Petanque England", "National titles, qualifiers, regional days and internationals.": "Championnats nationaux, qualificatifs, journées régionales et compétitions internationales.", "Event or venue": "Concours ou lieu", "Search Petanque England's calendar": "Rechercher dans le calendrier de Petanque England", "Loading Petanque England's calendar…": "Chargement du calendrier de Petanque England…", "Petanque England's calendar couldn't be loaded. Check your connection and try again.": "Le calendrier de Petanque England n'a pas pu être chargé. Vérifiez votre connexion et réessayez.", "Nothing coming up on Petanque England's calendar at the moment.": "Rien de prévu pour l'instant au calendrier de Petanque England.", "Clear the search": "Effacer la recherche", "On now": "En cours", "Until {x}": "Jusqu'au {1}", "Copied from Petanque England's playing calendar and checked for changes twice a day.": "Copié du calendrier des compétitions de Petanque England, vérifié deux fois par jour.", "Last copied {x}": "Dernière copie le {1}", "Open Petanque England's calendar": "Ouvrir le calendrier de Petanque England"});
+Object.assign(LANG_TEXT.es, {"Petanque England calendar": "Calendario de Petanque England", "National titles, qualifiers, regional days and internationals.": "Campeonatos nacionales, clasificatorios, jornadas regionales y competiciones internacionales.", "Event or venue": "Competición o lugar", "Search Petanque England's calendar": "Buscar en el calendario de Petanque England", "Loading Petanque England's calendar…": "Cargando el calendario de Petanque England…", "Petanque England's calendar couldn't be loaded. Check your connection and try again.": "No se ha podido cargar el calendario de Petanque England. Comprueba la conexión e inténtalo de nuevo.", "Nothing coming up on Petanque England's calendar at the moment.": "Por ahora no hay nada próximo en el calendario de Petanque England.", "Clear the search": "Borrar la búsqueda", "On now": "En curso", "Until {x}": "Hasta el {1}", "Copied from Petanque England's playing calendar and checked for changes twice a day.": "Copiado del calendario de competiciones de Petanque England; se comprueba dos veces al día.", "Last copied {x}": "Última copia: {1}", "Open Petanque England's calendar": "Abrir el calendario de Petanque England"});
+Object.assign(LANG_TEXT.it, {"Petanque England calendar": "Calendario di Petanque England", "National titles, qualifiers, regional days and internationals.": "Campionati nazionali, qualificazioni, giornate regionali e gare internazionali.", "Event or venue": "Gara o luogo", "Search Petanque England's calendar": "Cerca nel calendario di Petanque England", "Loading Petanque England's calendar…": "Caricamento del calendario di Petanque England…", "Petanque England's calendar couldn't be loaded. Check your connection and try again.": "Impossibile caricare il calendario di Petanque England. Controlla la connessione e riprova.", "Nothing coming up on Petanque England's calendar at the moment.": "Al momento non c'è nulla in programma nel calendario di Petanque England.", "Clear the search": "Cancella la ricerca", "On now": "In corso", "Until {x}": "Fino a {1}", "Copied from Petanque England's playing calendar and checked for changes twice a day.": "Copiato dal calendario delle gare di Petanque England e controllato due volte al giorno.", "Last copied {x}": "Ultima copia: {1}", "Open Petanque England's calendar": "Apri il calendario di Petanque England"});
+Object.assign(LANG_TEXT.de, {"Petanque England calendar": "Kalender von Petanque England", "National titles, qualifiers, regional days and internationals.": "Landesmeisterschaften, Qualifikationen, Regionaltage und internationale Turniere.", "Event or venue": "Turnier oder Ort", "Search Petanque England's calendar": "Im Kalender von Petanque England suchen", "Loading Petanque England's calendar…": "Kalender von Petanque England wird geladen…", "Petanque England's calendar couldn't be loaded. Check your connection and try again.": "Der Kalender von Petanque England konnte nicht geladen werden. Prüfe die Verbindung und versuch es noch einmal.", "Nothing coming up on Petanque England's calendar at the moment.": "Im Kalender von Petanque England steht gerade nichts an.", "Clear the search": "Suche löschen", "On now": "Läuft gerade", "Until {x}": "Bis {1}", "Copied from Petanque England's playing calendar and checked for changes twice a day.": "Aus dem Turnierkalender von Petanque England übernommen und zweimal täglich auf Änderungen geprüft.", "Last copied {x}": "Zuletzt übernommen am {1}", "Open Petanque England's calendar": "Kalender von Petanque England öffnen"});
+Object.assign(LANG_TEXT.nl, {"Petanque England calendar": "Kalender van Petanque England", "National titles, qualifiers, regional days and internationals.": "Nationale titels, kwalificaties, regiodagen en internationale toernooien.", "Event or venue": "Toernooi of locatie", "Search Petanque England's calendar": "Zoeken in de kalender van Petanque England", "Loading Petanque England's calendar…": "Kalender van Petanque England laden…", "Petanque England's calendar couldn't be loaded. Check your connection and try again.": "De kalender van Petanque England kon niet worden geladen. Controleer je verbinding en probeer het opnieuw.", "Nothing coming up on Petanque England's calendar at the moment.": "Er staat op dit moment niets gepland op de kalender van Petanque England.", "Clear the search": "Zoekopdracht wissen", "On now": "Nu bezig", "Until {x}": "Tot {1}", "Copied from Petanque England's playing calendar and checked for changes twice a day.": "Overgenomen van de wedstrijdkalender van Petanque England en twee keer per dag gecontroleerd op wijzigingen.", "Last copied {x}": "Laatst overgenomen op {1}", "Open Petanque England's calendar": "Kalender van Petanque England openen"});
+Object.assign(LANG_TEXT.pt, {"Petanque England calendar": "Calendário da Petanque England", "National titles, qualifiers, regional days and internationals.": "Campeonatos nacionais, qualificações, jornadas regionais e provas internacionais.", "Event or venue": "Prova ou local", "Search Petanque England's calendar": "Pesquisar no calendário da Petanque England", "Loading Petanque England's calendar…": "A carregar o calendário da Petanque England…", "Petanque England's calendar couldn't be loaded. Check your connection and try again.": "Não foi possível carregar o calendário da Petanque England. Verifique a ligação e tente de novo.", "Nothing coming up on Petanque England's calendar at the moment.": "De momento não há nada previsto no calendário da Petanque England.", "Clear the search": "Limpar a pesquisa", "On now": "A decorrer", "Until {x}": "Até {1}", "Copied from Petanque England's playing calendar and checked for changes twice a day.": "Copiado do calendário de provas da Petanque England e verificado duas vezes por dia.", "Last copied {x}": "Última cópia: {1}", "Open Petanque England's calendar": "Abrir o calendário da Petanque England"});
+Object.assign(LANG_TEXT.th, {"Petanque England calendar": "ปฏิทินของ Petanque England", "National titles, qualifiers, regional days and internationals.": "การแข่งขันชิงแชมป์ระดับชาติ รอบคัดเลือก วันแข่งขันระดับภูมิภาค และรายการระดับนานาชาติ", "Event or venue": "รายการหรือสถานที่", "Search Petanque England's calendar": "ค้นหาในปฏิทินของ Petanque England", "Loading Petanque England's calendar…": "กำลังโหลดปฏิทินของ Petanque England…", "Petanque England's calendar couldn't be loaded. Check your connection and try again.": "โหลดปฏิทินของ Petanque England ไม่สำเร็จ ตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง", "Nothing coming up on Petanque England's calendar at the moment.": "ขณะนี้ยังไม่มีรายการที่กำลังจะมาถึงในปฏิทินของ Petanque England", "Clear the search": "ล้างการค้นหา", "On now": "กำลังแข่งขัน", "Until {x}": "ถึง {1}", "Copied from Petanque England's playing calendar and checked for changes twice a day.": "คัดลอกมาจากปฏิทินการแข่งขันของ Petanque England และตรวจสอบการเปลี่ยนแปลงวันละสองครั้ง", "Last copied {x}": "คัดลอกล่าสุด {1}", "Open Petanque England's calendar": "เปิดปฏิทินของ Petanque England"});
 // Poster maker (poster-maker)
 Object.assign(FR_TEXT, {"Make a poster": "Créer une affiche", "Size": "Taille", "Facebook post": "Publication Facebook", "Story": "Story", "A4 to print": "A4 à imprimer", "A5 to print": "A5 à imprimer", "Poster layout": "Mise en page", "Bold": "Percutante", "Band": "Bandeau", "Classic": "Classique", "Main colour": "Couleur principale", "Second colour": "Couleur secondaire", "Gold": "Or", "White": "Blanc", "Choose any colour": "Choisir une couleur", "Match the logo": "Assortir au logo", "Show the club logo": "Afficher le logo du club", "Headline": "Titre", "Strapline": "Accroche", "e.g. Open triples · £300 prize fund": "ex. Triplettes ouvert à tous · 300 € de prix", "Show on the poster": "Afficher sur l'affiche", "Times": "Horaires", "Address": "Adresse", "Show the QR code": "Afficher le QR code", "Scan to enter": "Scannez pour vous inscrire", "Scan for details": "Scannez pour en savoir plus", "Download": "Télécharger", "Print": "Imprimer", "Check the details before you share it. Change them in the listing, not here.": "Vérifiez les informations avant de la partager. Modifiez-les dans l'annonce, pas ici.", "The poster couldn't be made. Try again.": "L'affiche n'a pas pu être créée. Réessayez.", "Check-in from {x}": "Pointage à partir de {1}", "Play starts {x}": "Début des parties à {1}"});
 Object.assign(LANG_TEXT.es, {"Make a poster": "Crear un cartel", "Size": "Tamaño", "Facebook post": "Publicación de Facebook", "Story": "Historia", "A4 to print": "A4 para imprimir", "A5 to print": "A5 para imprimir", "Poster layout": "Diseño", "Bold": "Impacto", "Band": "Franja", "Classic": "Clásico", "Main colour": "Color principal", "Second colour": "Color secundario", "Gold": "Dorado", "White": "Blanco", "Choose any colour": "Elegir cualquier color", "Match the logo": "Igualar al logo", "Show the club logo": "Mostrar el logo del club", "Headline": "Título", "Strapline": "Subtítulo", "e.g. Open triples · £300 prize fund": "p. ej. Tripletas abiertas · 300 € en premios", "Show on the poster": "Mostrar en el cartel", "Times": "Horarios", "Address": "Dirección", "Show the QR code": "Mostrar el código QR", "Scan to enter": "Escanea para inscribirte", "Scan for details": "Escanea para más información", "Download": "Descargar", "Print": "Imprimir", "Check the details before you share it. Change them in the listing, not here.": "Revisa los datos antes de compartirlo. Cámbialos en el anuncio, no aquí.", "The poster couldn't be made. Try again.": "No se pudo crear el cartel. Inténtalo de nuevo.", "Check-in from {x}": "Acreditación desde las {1}", "Play starts {x}": "Inicio del juego a las {1}"});
@@ -4380,6 +4392,7 @@ function calPaint() {
   if (!calOnPage()) return; const box = $("#cal-results"); if (!box) { render(); return; }
   box.innerHTML = calResultsHtml(); localize(box);
   const mine = $("#cal-mine"); if (mine) { mine.innerHTML = calMineHtml(); localize(mine); }
+  const pe = $("#cal-pe"); if (pe) { pe.innerHTML = calPeLinkHtml(); localize(pe); }
   calScroll();
 }
 function renderCalPage() {
@@ -4407,9 +4420,77 @@ function renderCalPage() {
       ${calEvCanAdd() ? `<div class="cal-add stack" style="gap:6px"><div><button type="button" class="btn" data-act="cal-ev-new">Add an event</button></div>
         <span class="small muted">For a competition run on SN Pétanque, list it from its Setup instead.</span></div>` : ""}
     </div>
+    <div id="cal-pe">${calPeLinkHtml()}</div>
     <div id="cal-results" class="stack" aria-live="polite">${calResultsHtml()}</div>
   </div>`;
 }
+/* ---------------- Petanque England calendar page (#petanque-england) ---------------- */
+// Petanque England's playing calendar (petanque-england.uk/playing-calendar), for everyone. Browsers can't read their page
+// from here, so the site carries a copy, pe-calendar.json, written by each deploy and checked for changes twice a day
+// (tools/pe-calendar.js, .github/workflows/pe-calendar.yml): { copied, events: [{ from, to, name, venue }] }. The page shows
+// the events that haven't finished, soonest first, grouped like the Season Calendar (This week, Next week, then the month),
+// with a search. It's read once per visit. The Claude artifact version has no copy: it says so and links to their page.
+const PE_SOURCE = "https://www.petanque-england.uk/playing-calendar";
+const peOnPage = () => S.liveRoute?.view === "pe";
+const pePage = () => S.pePage || (S.pePage = { q: "", data: null, loading: false, err: false });
+function peLoad(again) {
+  const P = pePage(); if (P.loading || (P.data && !again)) return;
+  P.loading = true; P.err = false;
+  const get = S.peFetch || (() => fetch("pe-calendar.json", { cache: "no-cache" }).then(r => { if (!r.ok) throw new Error("pe-calendar.json: " + r.status); return r.json(); }));
+  Promise.resolve().then(get).then(d => { if (!d || !Array.isArray(d.events)) throw new Error("pe-calendar.json has no events"); P.data = d; },
+    err => { console.warn(err); P.err = true; }).finally(() => { P.loading = false; if (peOnPage()) pePaint(); });
+}
+const peDate = (ymd, o) => new Date(ymd + "T12:00").toLocaleDateString(LOCALES[I18N.lang], o);
+const peSiteLink = () => `<a class="btn sm pe-site" href="${PE_SOURCE}" target="_blank" rel="noopener">Open Petanque England's calendar<span aria-hidden="true"> ↗</span></a>`;
+function peRow(e, today) {
+  const to = e.to || e.from, on = e.from <= today && to >= today;
+  const until = to !== e.from ? trAround("Until {x}", `<span data-notr>${esc(peDate(to, { weekday: "short", day: "numeric", month: "short" }))}</span>`) : "";
+  return `<div class="cal-row pe-row" role="listitem">
+    <span class="cal-date" data-notr><span class="cal-dow">${esc(peDate(e.from, { weekday: "short" }))}</span><b>${esc(peDate(e.from, { day: "numeric", month: "short" }))}</b></span>
+    <span class="cal-main"><span class="cal-name"><b data-notr>${esc(e.name)}</b>${on ? `<span class="cal-live">On now</span>` : ""}</span>
+      ${e.venue ? `<span class="cal-sub pe-venue" data-notr>${esc(e.venue)}</span>` : ""}${until ? `<span class="cal-sub pe-until">${until}</span>` : ""}</span>
+  </div>`;
+}
+function peResultsHtml() {
+  const P = pePage();
+  if (!P.data && !P.err) return `<div class="empty">Loading Petanque England's calendar…</div>`;
+  if (!P.data) return `<div class="empty stack" style="gap:10px"><span>Petanque England's calendar couldn't be loaded. Check your connection and try again.</span><div class="row"><button type="button" class="btn" data-act="pe-retry">Try again</button>${peSiteLink()}</div></div>`;
+  const today = calDay(), coming = P.data.events.filter(e => e && e.from && (e.to || e.from) >= today);
+  if (!coming.length) return `<div class="empty">Nothing coming up on Petanque England's calendar at the moment.</div>`;
+  const terms = hofNorm(P.q).split(/\s+/).filter(Boolean);
+  const list = coming.filter(e => terms.every(x => hofNorm(`${e.name} ${e.venue || ""}`).includes(x))).sort((a, b) => a.from.localeCompare(b.from));
+  if (!list.length) return `<div class="empty stack" style="gap:10px"><span>Nothing matches your search.</span><div><button type="button" class="btn" data-act="pe-clear">Clear the search</button></div></div>`;
+  const groups = [];
+  list.forEach(e => { const g0 = calGroup(e.from); let g = groups.find(x => x.k === g0.k); if (!g) groups.push(g = Object.assign(g0, { list: [] })); g.list.push(e); });
+  return groups.map(g => `<section class="cal-group stack"><h3 class="hof-year-h cal-group-h"${g.notr ? " data-notr" : ""}>${esc(g.label)}</h3>
+    <div class="cal-list" role="list">${g.list.map(e => peRow(e, today)).join("")}</div></section>`).join("");
+}
+function peCopiedHtml() {
+  const d = pePage().data, at = d && Date.parse(d.copied);
+  return `<span>Copied from Petanque England's playing calendar and checked for changes twice a day.</span>${at ? ` <span class="pe-when">${trAround("Last copied {x}", `<span data-notr>${esc(new Date(at).toLocaleDateString(LOCALES[I18N.lang], { day: "numeric", month: "long", year: "numeric" }))}</span>`)}</span>` : ""}`;
+}
+// results only, so the search box keeps its focus while typing
+function pePaint() {
+  if (!peOnPage()) return; const box = $("#pe-results"); if (!box) { render(); return; }
+  box.innerHTML = peResultsHtml(); localize(box);
+  const c = $("#pe-copied"); if (c) { c.innerHTML = peCopiedHtml(); localize(c); }
+}
+function renderPePage() {
+  const P = pePage(); peLoad();
+  return `<div class="hof-page cal-page pe-page stack">
+    <div class="spread hof-hero"><div class="stack" style="gap:4px"><h2><span class="hof-ic cal-ic" aria-hidden="true">${CAL_ICON}</span>Petanque England calendar</h2>
+      <p class="muted">National titles, qualifiers, regional days and internationals.</p></div><a class="btn sm ghost" href="#calendar">‹ Back</a></div>
+    <div class="panel stack hof-tools" style="gap:12px">
+      <input id="pe-q" type="search" autocomplete="off" value="${esc(P.q)}" placeholder="Event or venue" aria-label="Search Petanque England's calendar">
+    </div>
+    <div id="pe-results" class="stack" aria-live="polite">${peResultsHtml()}</div>
+    <div class="stack pe-foot" style="gap:10px"><p class="small muted" id="pe-copied">${peCopiedHtml()}</p>
+      <div class="row">${peSiteLink()}<a class="btn sm" href="#calendar">Season Calendar</a></div></div>
+  </div>`;
+}
+// on the Season Calendar, for England (or all countries): a way through to Petanque England's calendar
+const calPeLinkHtml = () => ["all", "GB-ENG"].includes(calPage().country) ? `<a class="panel spread pe-link" href="#petanque-england"><span class="stack" style="gap:2px"><b>Petanque England calendar</b>
+  <span class="small muted">National titles, qualifiers, regional days and internationals.</span></span><span class="pe-link-go" aria-hidden="true">›</span></a>` : "";
 const calFind = id => { const P = calPage(); return [...Object.values(P.cache).flatMap(c => c.list || []), ...(P.mine?.list || []), P.deepItem].find(x => x && calId(x) === id) || null; };
 // the organiser's Edit: the competition's Setup, with the listing sheet open on it
 function calEdit(id) {
@@ -6056,6 +6137,7 @@ function parseLiveHash(h) {
   if (p[0] === "halloffame") return { view: "hof", hid: p[1] || null }; // the Hall of Fame, or one entry in it
   // the Season Calendar, one listing on it, or an event's organiser link (#calendar.<id>.org.<code>)
   if (p[0] === "calendar") return { view: "cal", cid: p[1] || null, code: p[2] === "org" && p[1] ? p[3] || null : null }; // i18n-ok
+  if (p[0] === "petanque-england" && p.length === 1) return { view: "pe" }; // Petanque England's calendar (a copy of theirs)
   if (p[0] === "streams" && p.length === 1) return { view: "streams" };
   if (p[0] === "s" && p[1]) return Object.assign({ sid: p[1], view: p[2] === "stream" || p[2] === "desk" ? p[2] : "setup", code: p[2] === "desk" ? p[3] || null : null }, opts);
   if (p.length < 3 || !["stream", "desk"].includes(p[1]) || !p[0] || !p[2]) return null;
@@ -6069,9 +6151,9 @@ const sDeskLink = st => S.streamDeskLink ? S.streamDeskLink(st) : sLink(st.id, "
 // a live doc as read from storage, with every field present (a half-written doc must never break the overlay)
 const normLive = (mid, L) => { const n = Object.assign(newLive(mid), L); ["ends", "events", "hist"].forEach(k => { if (!Array.isArray(n[k])) n[k] = []; }); if (!n.thrown || typeof n.thrown !== "object") n.thrown = { a: 0, b: 0 }; if (!n.layout || typeof n.layout !== "object") n.layout = {}; n.sa = +n.sa || 0; n.sb = +n.sb || 0; return n; };
 function liveWatch() {
-  const r = S.liveRoute; const key = !r ? null : r.view === "streams" ? "streams" : r.view === "hof" ? "hof" : r.view === "cal" ? "cal" : r.sid ? "s/" + r.sid : r.tid + "/" + r.mid;
+  const r = S.liveRoute; const key = !r ? null : r.view === "streams" ? "streams" : r.view === "hof" ? "hof" : r.view === "cal" ? "cal" : r.view === "pe" ? "pe" : r.sid ? "s/" + r.sid : r.tid + "/" + r.mid;
   if (S.liveKey === key) return;
-  S.unsubL?.(); S.unsubL = null; S.liveKey = key; if (!r || key === "hof" || key === "cal") return; // the Hall of Fame and the Season Calendar load their own lists
+  S.unsubL?.(); S.unsubL = null; S.liveKey = key; if (!r || key === "hof" || key === "cal" || key === "pe") return; // the Hall of Fame, the Season Calendar and Petanque England's calendar load their own lists
   if (key === "streams") { watchStreams(); return; }
   // a listener that stops with an error is made again (after 2 s, then longer), so an open overlay never goes quiet for good
   const lost = e => { console.warn("live score listener stopped", e?.code || e); if (S.liveKey !== key || e?.code === "permission-denied") return;
@@ -6081,7 +6163,7 @@ function liveWatch() {
   S.unsubL = S.store.watchLive(r.tid, r.mid, L => { if (S.liveKey !== key) return; ok(); if (L) S.live[r.mid] = normLive(r.mid, L); else delete S.live[r.mid]; noteEnds(key, L); render(); }, lost);
 }
 // make the overlay's or desk's listener again (the website calls this once the device has signed in)
-function liveRewatch() { if (!S.liveKey || S.liveKey === "streams" || S.liveKey === "hof" || S.liveKey === "cal") return; S.liveKey = null; liveWatch(); }
+function liveRewatch() { if (!S.liveKey || S.liveKey === "streams" || S.liveKey === "hof" || S.liveKey === "cal" || S.liveKey === "pe") return; S.liveKey = null; liveWatch(); }
 S.liveRewatch = liveRewatch;
 // A tap on the live desk is a change to the live score: mutate(L) changes L, or returns false when there's nothing to do.
 // It's drawn on this phone's copy straight away. On the website it's then applied to the server's latest live score in a
@@ -6148,6 +6230,7 @@ function renderLiveRoute() {
   const r = S.liveRoute;
   if (r.view === "hof") return renderHofPage();
   if (r.view === "cal") return renderCalPage();
+  if (r.view === "pe") return renderPePage();
   // streaming switched off by the admin: overlays go blank, every other stream page says so
   if (!streamingOn()) return r.view === "stream" || !streamingKnown() ? "" : `<div class="panel stack" style="max-width:520px;margin:24px auto" id="streaming-off"><h3>Streaming is switched off</h3>
     <p class="muted">Streaming isn't available on this site at the moment.</p><div>${r.tid ? `<a class="btn" href="#${esc(r.tid)}">Back to the competition</a>` : `<button type="button" class="btn" data-tab="${esc(S.tab || "draw")}">‹ Competitions</button>`}</div></div>`;
@@ -6547,7 +6630,7 @@ function renderPicker(list) {
   </div>`;
 }
 function pickCompetition(id) {
-  S.picker = false; S.home = false; if (id === S.tid) { if (hofOnPage() || calOnPage()) leaveLive(); render(); return; }
+  S.picker = false; S.home = false; if (id === S.tid) { if (hofOnPage() || calOnPage() || peOnPage()) leaveLive(); render(); return; }
   S.tid = id; lsSet("carreau-tid", S.tid); S.matches = {}; leaveLive(); S.onSelect?.(); watchMatches(); render();
 }
 // connection light (website only): Live, Saving…, or Offline with changes waiting to sync
@@ -8069,7 +8152,7 @@ document.addEventListener("click", async e => {
     const al = e.target.closest('a[href="#main"], a[href="#"]'); if (al) { e.preventDefault(); if (al.getAttribute("href") === "#main") { const m = $("#main"); m.tabIndex = -1; m.focus(); } return; }
     const dt = e.target.closest("[data-tab]"); if (dt) { if (evCur().view !== "pick" && ["draw", "standings"].includes(dt.dataset.tab)) S.evView = S.tab = dt.dataset.tab; render(); return; }
   }
-  if (!S.event && e.target.closest("header .brand .home")) { e.preventDefault(); if (S.liveRoute && !hofOnPage() && !calOnPage()) return; if (S.liveRoute) leaveLive(); S.home = true; S.picker = false; S.tid = null; lsSet("carreau-tid", ""); S.matches = {}; watchMatches(); S.onHome?.(); render(); window.scrollTo(0, 0); return; }
+  if (!S.event && e.target.closest("header .brand .home")) { e.preventDefault(); if (S.liveRoute && !hofOnPage() && !calOnPage() && !peOnPage()) return; if (S.liveRoute) leaveLive(); S.home = true; S.picker = false; S.tid = null; lsSet("carreau-tid", ""); S.matches = {}; watchMatches(); S.onHome?.(); render(); window.scrollTo(0, 0); return; }
   const br = e.target.closest('[data-act="bk-round"]');
   if (br) { (S.bkRound ||= {})[S.tid + ":" + br.dataset.b] = { v: br.dataset.v, sig: br.dataset.sig }; render(); return; }
   const bz = e.target.closest('[data-act="bk-zoom"]');
@@ -8148,6 +8231,8 @@ document.addEventListener("click", async e => {
     case "cal-reg-add": await calRegAdd([a.dataset.eid]); break;
     case "cal-reg-all": { const r = S.calReg, e2 = t && S.cal?.[t.id]; if (!r?.list || !e2) break; const q = calQueue(e2, r.list); await calRegAdd(q.ins.filter(x => calPlaced(x, q)).map(x => x.id)); break; }
     case "cal-retry": calLoad(true); hofRedraw(); break;
+    case "pe-retry": peLoad(true); pePaint(); break;
+    case "pe-clear": pePage().q = ""; hofRedraw(); break;
     case "cal-open-entry": { const P = calPage(), e1 = calFind(a.dataset.id); P.open = a.dataset.id; S.calPageRemove = null; if (e1?.tid) delete P.comp[e1.tid]; calPaint(); document.querySelector(`#cal-${CSS.escape(a.dataset.id)} [data-act="cal-close-entry"]`)?.focus({ preventScroll: true }); break; }
     case "cal-close-entry": { const id = a.dataset.id, P = calPage(); P.open = null; S.calPageRemove = null; if (P.hl === id) P.hl = null; calPaint(); document.getElementById("cal-" + id)?.focus({ preventScroll: true }); break; }
     case "cal-edit": calEdit(a.dataset.id); break;
@@ -8343,6 +8428,7 @@ document.addEventListener("input", e => {
   if (e.target.dataset?.own && S.modal?.own) { S.modal[e.target.dataset.own] = e.target.value; return; }
   if (e.target.id === "hof-q") { hofPage().q = e.target.value; hofPaint(); return; }
   if (e.target.id === "cal-q") { calPage().q = e.target.value; calPaint(); return; }
+  if (e.target.id === "pe-q") { pePage().q = e.target.value; pePaint(); return; }
   if (e.target.id === "picker-q") {
     const q = hofNorm(e.target.value.trim()); let n = 0;
     document.querySelectorAll(".pick-row[data-id]").forEach(r => { r.hidden = !!q && !hofNorm(r.dataset.name).includes(q); if (!r.hidden) n++; });

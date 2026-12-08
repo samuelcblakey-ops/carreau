@@ -35,6 +35,12 @@ self.addEventListener("fetch", e => {
       .catch(() => caches.match(key).then(hit => hit || caches.match("./index.html"))));
     return;
   }
+  // Petanque England's calendar (pe-calendar.json, copied twice a day): the newest copy when online, the last one seen when not
+  if (sameOrigin && url.pathname.endsWith("/pe-calendar.json")) {
+    e.respondWith(fetch(req).then(r => { if (r.ok) { const copy = r.clone(); caches.open(CACHE).then(c => c.put("./pe-calendar.json", copy)); } return r; })
+      .catch(() => caches.match("./pe-calendar.json").then(hit => hit || Response.error())));
+    return;
+  }
   // versioned libraries, fonts, icons: cache first, refresh in the background
   e.respondWith(caches.match(req).then(hit => {
     const net = fetch(req).then(r => { if (r.ok || r.type === "opaque") { const copy = r.clone(); caches.open(CACHE).then(c => c.put(req, copy)); } return r; }).catch(() => hit);
