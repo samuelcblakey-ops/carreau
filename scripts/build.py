@@ -101,23 +101,30 @@ assert 0 < html.index("</head>") < html.index("<body"), "the page's own </head> 
 html = html.replace("</head>", ev_script + "\n</head>", 1)
 open(os.path.join(out, "index.html"), "w").write(html)
 pages = [html]
-for ev in events:
-    sh = ev.get("share") or {}; url = f"{SITE_URL}/{ev['slug']}"
-    title, desc = sh.get("title") or ev["title"], sh.get("description") or ev.get("subtitle") or ""
+# a page of its own at dist/<slug>/index.html: the same page with its own link-preview tags and a marker script
+def share_page(slug, title, desc, image, marker):
+    url = f"{SITE_URL}/{slug}"
     tags = [f'<meta property="og:type" content="website">', f'<meta property="og:site_name" content="SN Pétanque">',
             f'<meta property="og:title" content="{esc_attr(title)}">', f'<meta property="og:description" content="{esc_attr(desc)}">',
             f'<meta property="og:url" content="{esc_attr(url)}">']
-    if sh.get("image"): tags += [f'<meta property="og:image" content="{esc_attr(SITE_URL + "/" + sh["image"])}">', '<meta property="og:image:width" content="1200">', '<meta property="og:image:height" content="630">']
-    tags += [f'<meta name="twitter:card" content="{"summary_large_image" if sh.get("image") else "summary"}">', f'<meta name="twitter:title" content="{esc_attr(title)}">', f'<meta name="twitter:description" content="{esc_attr(desc)}">']
-    if sh.get("image"): tags.append(f'<meta name="twitter:image" content="{esc_attr(SITE_URL + "/" + sh["image"])}">')
+    if image: tags += [f'<meta property="og:image" content="{esc_attr(SITE_URL + "/" + image)}">', '<meta property="og:image:width" content="1200">', '<meta property="og:image:height" content="630">']
+    tags += [f'<meta name="twitter:card" content="{"summary_large_image" if image else "summary"}">', f'<meta name="twitter:title" content="{esc_attr(title)}">', f'<meta name="twitter:description" content="{esc_attr(desc)}">']
+    if image: tags.append(f'<meta name="twitter:image" content="{esc_attr(SITE_URL + "/" + image)}">')
     page = html.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n<base href="/">', 1)
     page = re.sub(r'<meta name="description" content="[^"]*">', lambda m: f'<meta name="description" content="{esc_attr(desc)}">', page, count=1)
     page = re.sub(r"<title>[^<]*</title>", lambda m: f"<title>{esc_attr(title)}</title>", page, count=1)
-    page = page.replace(ev_script, ev_script + f'\n<link rel="canonical" href="{esc_attr(url)}">\n' + "\n".join(tags) + f"\n<script>window.SN_EVENT={json.dumps(ev['slug'])};</script>", 1)
-    assert "<base href=\"/\">" in page and "window.SN_EVENT=" in page and 'og:title' in page
-    d = os.path.join(out, ev["slug"]); os.makedirs(d, exist_ok=True)
+    page = page.replace(ev_script, ev_script + f'\n<link rel="canonical" href="{esc_attr(url)}">\n' + "\n".join(tags) + f"\n<script>{marker}</script>", 1)
+    assert "<base href=\"/\">" in page and marker in page and 'og:title' in page
+    d = os.path.join(out, slug); os.makedirs(d, exist_ok=True)
     open(os.path.join(d, "index.html"), "w").write(page); pages.append(page)
+for ev in events:
+    sh = ev.get("share") or {}
+    share_page(ev["slug"], sh.get("title") or ev["title"], sh.get("description") or ev.get("subtitle") or "", sh.get("image"), f"window.SN_EVENT={json.dumps(ev['slug'])};")
     print(f"built dist/{ev['slug']}/index.html (event page)")
+# My game's own page (practice-landing): snpetanque.com/practice opens #practice, with its own link preview
+assert "practice" not in [e["slug"] for e in events], "the slug practice is My game's page"
+share_page("practice", "My game · SN Pétanque", "Practise with purpose: short pétanque practice sessions, one tap per boule, and a player chart that shows what to work on.", "practice-share.png", "window.SN_PRACTICE=true;")
+print("built dist/practice/index.html (My game)")
 for f in os.listdir(os.path.join(root, "public")):
     src = os.path.join(root, "public", f)
     if os.path.isfile(src): shutil.copy(src, out)
