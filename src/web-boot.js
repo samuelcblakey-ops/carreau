@@ -907,6 +907,36 @@ function playerAdminPanel() {
 }
 document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.id === "pc-name") { e.preventDefault(); document.querySelector('[data-act="pc-make"]')?.click(); } });
 
+// My game page (my-game-page): this device's link to a player (playerdev/{uid} = { code, at }), checked once per page open:
+// the device's own doc, then the code, then the profile. A refused profile read means the code was revoked or replaced.
+const PRACTICE = { checked: false, loading: true, name: "", revoked: false };
+async function practiceProfile(id) {
+  try { const p = await getDocFromServer(doc(FB.db, "players", id)); PRACTICE.name = p.exists() ? p.data().name || "" : ""; PRACTICE.revoked = !p.exists(); }
+  catch (e) { if (e?.code !== "permission-denied") throw e; PRACTICE.name = ""; PRACTICE.revoked = true; }
+}
+async function practiceCheck() {
+  if (PRACTICE.checked || !FB || !AUTH.user) return; PRACTICE.checked = true;
+  try {
+    const d = await getDocFromServer(doc(FB.db, "playerdev", AUTH.user.uid));
+    if (d.exists()) {
+      const c = await getDocFromServer(doc(FB.db, "playercodes", String(d.data().code || "-"))).catch(() => null);
+      if (c?.exists() && c.data().revoked !== true && c.data().id) await practiceProfile(c.data().id); else PRACTICE.revoked = true;
+    }
+  } catch (e) { console.warn("my game", e?.code || e); }
+  PRACTICE.loading = false; S.practicePaint?.();
+}
+S.practice = {
+  state: () => { practiceCheck(); return { loading: !SITE.loaded || PRACTICE.loading, on: SITE.practice === true, name: PRACTICE.name, revoked: PRACTICE.revoked }; },
+  async link(code) {
+    const fail = e => { const err = new Error("link"); err.code = e?.code === "permission-denied" || e?.code === "invalid-argument" ? "bad" : "net"; return err; };
+    let c; try { c = await getDocFromServer(doc(FB.db, "playercodes", code)); } catch (e) { throw fail(e); }
+    if (!c.exists() || c.data().revoked === true) throw fail({ code: "permission-denied" });
+    try { await setDoc(doc(FB.db, "playerdev", AUTH.user.uid), { code, at: serverTimestamp() }); } catch (e) { throw fail(e); }
+    try { await practiceProfile(c.data().id); } catch (e) { throw fail(e); }
+  },
+  async unlink() { await deleteDoc(doc(FB.db, "playerdev", AUTH.user.uid)); PRACTICE.name = ""; PRACTICE.revoked = false; }
+};
+
 function watchRole() {
   unsubRole?.(); unsubRole = null; unsubCodes?.(); unsubCodes = null; unsubTeamCodes?.(); unsubTeamCodes = null; unsubLiveCode?.(); unsubLiveCode = null;
   if (!FB || !AUTH.user || !S.tid) return;
@@ -1478,7 +1508,7 @@ async function handleHash() {
       catch (e) { console.warn("organiser link", e?.code || e); toast("That organiser link didn't work. Ask for a new one."); }
       if (S.calPage) { S.calPage.deepFor = null; S.calPage.mine = null; S.calPage.codes = {}; }
     }
-    if (lr.view === "streams" || lr.view === "hof" || lr.view === "cal") { liveWatch(); render(); return; }
+    if (lr.view === "streams" || lr.view === "hof" || lr.view === "cal" || lr.view === "practice") { liveWatch(); render(); return; }
     if (lr.code) { history.replaceState(null, "", location.hash.replace("." + lr.code, "")); S.pendingLiveJoin = { tid: lr.tid, code: lr.code }; }
     if (lr.tid !== S.tid) { S.tid = lr.tid; S.matches = {}; restart(); } else if (S.pendingLiveJoin) watchRole();
     liveWatch(); render(); return;
