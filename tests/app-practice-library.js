@@ -26,6 +26,10 @@ const { chromium } = require('playwright');
     const outs = async id => { location.hash = '#practice.' + id; await w(200); return qa('.pr-out li b').map(txt).join(','); };
     L.push(`guide shoot-ladder: outcomes ${await outs('shoot-ladder')}`);
     L.push(`guide shoot-jack: outcomes ${await outs('shoot-jack')}`);
+    { const sc = () => txt(qa('.pr-guide h3').find(h => txt(h) === 'How to score')?.nextElementSibling);
+      location.hash = '#practice.point-ladder'; await w(200); L.push(`guide point-ladder score: ${sc()}`);
+      location.hash = '#practice.the30'; await w(200); const wy = txt(qa('.pr-guide h3').find(h => txt(h) === 'Why it matters')?.nextElementSibling) || '';
+      L.push(`guide the30 why ends: ${wy.slice(wy.lastIndexOf('and ') + 4)}`); L.push(`outcomes: ${(await outs('shoot-ladder'))}`); } // pass or fail (practice-pass-fail)
     location.hash = '#practice.jack-mark'; await w(200); L.push(`guide jack-mark: ${txt(q('.pr-side-note'))?.split('.')[0]}. | also ${!!q('.pr-guide .pr-also')} | meta ${txt(q('.pr-foot'))}`);
     let ok = { d: 0, why: 0, tip: 0 };
     for (const s of C.PRACTICE) { location.hash = '#practice.' + s.id; await w(120);

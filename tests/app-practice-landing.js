@@ -44,6 +44,7 @@ const fs = require('fs'), path = require('path');
   await p.evaluate(() => scrollTo(0, 0)); await p.click('#pr-hero [data-to="pr-sessions"]'); await p.waitForTimeout(900);
   console.log(`see the sessions: scrolled ${await inView('pr-sessions')} | cards ${await p.evaluate(() => document.querySelectorAll('#pr-sessions a.pr-card').length)}`);
   console.log(await p.evaluate(() => { const n = window.__carreau.PRACTICE.length, l = document.querySelector('#pr-how li p').textContent.trim(); return `step 1: ${l.split(',')[0]}, most of them 30 boules | count from the data ${l.startsWith(n + ' sessions')} | cards ${document.querySelectorAll('#pr-sessions a.pr-card').length === n}`; }));
+  console.log(await p.evaluate(() => { const ps = [...document.querySelectorAll("#pr-how li p")].map(e => e.textContent.trim()), t = [...document.querySelectorAll(".pr-tip p")].map(e => e.textContent).find(x => x.includes("check-up")) || ""; return `step 2: ${(ps[1] || "").split(". ")[0]}.\ncheck-up: ${(t.match(/its score out of \d+/) || [""])[0]}`; })); // pass or fail (practice-pass-fail)
   await step(() => { const L = [], qa = s => [...document.querySelectorAll(s)];
     L.push(`phone 390: no sideways scroll ${document.documentElement.scrollWidth <= 390} | buttons 44px ${qa('#pr-landing button, #pr-landing a.btn, #pr-landing input').filter(e => e.offsetParent).every(e => e.getBoundingClientRect().height >= 44)}`); return L; });
   // a guide when not linked: its Start button goes to the code box, then back to the guide once linked

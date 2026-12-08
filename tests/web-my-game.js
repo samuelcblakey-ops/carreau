@@ -38,6 +38,17 @@ const { chromium } = require('playwright'); const fs = require('fs'), path = req
   await D.reload(); await w(3500); log('revoked:', await text(D, '#pr-entry .notice'));
   await D.click('[data-act="pr-link"]'); await w(300); // empty: still the entry screen
   await enter(D, code2); log('new code:', await text(D, '#pr-linked h3'));
+  // pass or fail (practice-pass-fail): a v 2 session ({ r } per boule) saves, and an old v 1 session ({ s } per boule) still reads
+  log(await D.evaluate(async () => { const C = window.__carreau, P = C.S.practice, rd = b => ({ k: 'point', d: 6, sit: 'open', tech: '', p: false, scene: '', b });
+    const v2 = { sc: 'the30', v: 2, start: Date.now(), at: null, surface: '', total: 21, max: 30,
+      rounds: Array.from({ length: 10 }, (_, i) => rd((i < 7 ? ['pass', 'pass', 'pass'] : ['short', 'short', 'long']).map(r => ({ r })))) };
+    const old = [...Array(6).fill([5, 3, 0]), [3, 3, 3], [3, 3, 3], [1, 0, 0], [1, 0, 0]];
+    const v1 = { sc: 'the30', v: 1, start: Date.now() - 864e5, at: null, surface: '', total: 68, max: 150, rounds: old.map(ss => rd(ss.map(s => ({ s, x: null, y: null })))) };
+    const ok = async (d, sid) => { try { await P.save(d, sid); return true; } catch (e) { return 'blocked ' + e.code; } };
+    const s2 = await ok(v2, 'sPASSFAIL0002'), s1 = await ok(v1, 'sOLDONE000001');
+    let list = []; for (let i = 0; i < 50 && list.length < 2; i++) { list = (P.sessions() || []).filter(x => /^sPASSFAIL0002$|^sOLDONE000001$/.test(x.id)); await new Promise(r => setTimeout(r, 100)); }
+    const a = list.find(x => x.v === 2), o = list.find(x => x.v === 1), sc = x => x ? `${C.prScore(x).total}/${C.prScore(x).max}` : 'missing';
+    return `pass or fail session: saves ${s2} | v ${a?.v} | max ${a?.max} | reads ${sc(a)} | old v 1 saved ${s1} reads ${sc(o)}`; }));
   await D.click('[data-act="pr-unlink"]'); await w(1500);
   const dev = await D.evaluate(async () => { try { return await window.__testRaw.get('playerdev/' + window.__testUid()); } catch (e) { return 'blocked ' + e.code; } });
   log('use a different code: entry screen', await has(D, '#pr-entry'), '| playerdev gone', dev === null);

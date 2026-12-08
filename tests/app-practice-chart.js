@@ -8,11 +8,15 @@ const { chromium } = require('playwright');
   await p.goto(process.env.APP_URL); await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(300);
   const setup = () => p.evaluate(() => {
     const D = 864e5, now = Date.now(); let n = 0;
-    // a saved session: rounds as [k, d, sit, scores, p?]
-    window.mk = (sc, days, rounds) => { const rs = rounds.map(([k, d, sit, ss, pr]) => ({ k, d, sit, tech: '', p: !!pr, scene: '', b: ss.map(s => ({ s, x: null, y: null })) }));
-      const total = rs.reduce((a, r) => a + r.b.reduce((t, x) => t + x.s, 0), 0); return { id: 'sv' + (++n), sc, v: 1, start: now - days * D, at: new Date(now - days * D), surface: '', total, max: 5 * rs.reduce((a, r) => a + r.b.length, 0), rounds: rs }; };
+    // a saved session: rounds as [k, d, sit, results, p?]. Numbers make an old v 1 session ({ s } per boule); a string of letters makes
+    // a pass-or-fail v 2 one ({ r } per boule): p pass, s short, l long, c carreau, h hit, m miss (practice-pass-fail)
+    const RS = { p: 'pass', s: 'short', l: 'long', c: 'carreau', h: 'hit', m: 'miss' };
+    window.mk = (sc, days, rounds) => { const v2 = rounds.length > 0 && rounds.every(x => typeof x[3] === 'string');
+      const rs = rounds.map(([k, d, sit, ss, pr]) => ({ k, d, sit, tech: '', p: !!pr, scene: '', b: v2 ? [...ss].map(c => ({ r: RS[c] })) : ss.map(s => ({ s, x: null, y: null })) }));
+      const C = window.__carreau, total = v2 ? rs.reduce((a, r) => a + r.b.filter(b => C.prResult(r, b).pass).length, 0) : rs.reduce((a, r) => a + r.b.reduce((t, x) => t + x.s, 0), 0);
+      const max = (v2 ? 1 : 5) * rs.reduce((a, r) => a + r.b.length, 0); return { id: 'sv' + (++n), sc, v: v2 ? 2 : 1, start: now - days * D, at: new Date(now - days * D), surface: '', total, max, rounds: rs }; };
     window.rep = (s, k) => Array(k).fill(s);
-    window.full = () => [mk('the30', 1, [['point', 6, 'open', rep(5, 15)], ['shoot', 6, 'lone', [5, 5, 5, 3, 3, 3, 3, 3, 0, 0, 0, 0]], ['point', 9, 'open', rep(5, 9)], ['point', 7, 'blocker', rep(5, 9)], ['point', 6, 'open', rep(5, 6), true]])];
+    window.full = () => [mk('the30', 1, [['point', 6, 'open', rep(5, 15)], ['shoot', 6, 'lone', [5, 5, 5, 3, 3, 3, 3, 3, 0, 0, 0, 0]], ['point', 9, 'open', rep(5, 9)], ['point', 7, 'blocker', rep(5, 9)], ['point', 6, 'open', rep(5, 6), true], ...rep(['point', 7, 'open', [5, 3, 0]], 6)])];
     window.__sess = []; window.__dels = [];
     window.__carreau.S.practice = { state: () => ({ name: "Test Player", on: true, pid: "pTEST" }), sessions: () => window.__sess, save: async () => ({}), del: async sid => { window.__dels.push(sid); window.__sess = window.__sess.filter(x => x.id !== sid); }, link() {}, unlink() {}, stopSessions() {} };
     window.show = async list => { window.__sess = list; window.__carreau.S.prArea = null; if (location.hash !== '#practice') location.hash = '#practice'; else window.__carreau.S.practicePaint(); await new Promise(r => setTimeout(r, 200)); };
@@ -30,8 +34,10 @@ const { chromium } = require('playwright');
     L.push(`levels empty: outlines ${qa('.pr-c-lv').length}`); return L; });
   await shot('practice-chart-empty');
   await step(async () => { const L = [], C = window.__carreau;
-    const pt = area([mk('x', 0, [['point', 6, 'open', rep(5, 15)], ['point', 8, 'open', rep(1, 3)]])], 'pointing');
-    L.push(`pointing: 6 m avg 5, 8 m avg 1 → ${pt.value}`);
+    { const R = (k, sit, s) => C.prResult({ k, sit, d: 7 }, { s }).r;
+      L.push(`old session converts: point 5,3 ${[...new Set([5, 3].map(s => R('point', 'open', s)))]} | 1,0 ${[...new Set([1, 0].map(s => R('point', 'open', s)))]} | shoot 5 ${R('shoot', 'lone', 5)} | 3 ${R('shoot', 'lone', 3)} | 1 ${R('shoot', 'lone', 1)} | front 5 ${R('front', 'open', 5)}`); }
+    L.push(`pointing = pass rate: ${area([mk('x', 0, [['point', 6, 'open', 'p'.repeat(15)], ['point', 8, 'open', 'pssss']])], 'pointing').value}`);
+    L.push(`area texts: ${C.PR_AREA_INFO.pointing.what}`);
     const w = area([mk('x', 0, [['point', 6, 'open', rep(5, 15)]]), mk('x', 30, [['point', 6, 'open', rep(0, 15)]])], 'pointing');
     L.push(`weighting: 30-day-old session counts half ${w.value === Math.round((75 / 22.5) / 5 * 100)}`);
     const o = area([mk('x', 0, [['point', 6, 'open', rep(5, 15)]]), mk('x', 61, [['point', 6, 'open', rep(0, 15)]])], 'pointing');
@@ -41,8 +47,11 @@ const { chromium } = require('playwright');
     const r1 = area([mk('x', 0, [['point', 9, 'open', rep(5, 9)]])], 'range'), r2 = area([mk('x', 0, [['point', 9, 'open', rep(5, 9)], ['point', 9, 'open', rep(0, 4), true]])], 'range');
     L.push(`range: ${r1.value === 100} | pressure boules excluded ${r2.value === 100 && r2.n === 9}`);
     L.push(`versatility: blocker 4.0, jack 2.0 → ${area([mk('x', 0, [['point', 7, 'blocker', [5, 5, 5, 5, 0]], ['shoot', 6, 'jack', [5, 5, 0, 0, 0]]])], 'versatility').value}`);
-    L.push(`consistency: 13 of 15 → ${area([mk('x', 0, [['point', 6, 'open', [...rep(1, 13), 0, 0]]])], 'consistency').value}`);
-    const pr = area([mk('x', 0, [['point', 7, 'open', rep(1, 3)], ['point', 7, 'open', rep(5, 6), true], ['shoot', 9, 'lone', [5], true]])], 'pressure');
+    { const cs = area([mk('x', 0, ['ppp', 'pps', 'lpp', 'pss', 'sss', 'psl'].map(x => ['point', 6, 'open', x]))], 'consistency'), few = area([mk('x', 0, [['point', 6, 'open', 'ppp'], ['point', 6, 'open', 'sss']])], 'consistency');
+      const d = document.createElement('div'); d.innerHTML = C.prAreaDetail('consistency', few, null);
+      L.push(`consistency = good rounds: ${cs.value} | needs ${(d.textContent.match(/Needs \d+ more rounds\./) || [''])[0]}`); }
+    L.push(`pressure: 50% under pressure vs 75% normally → ${area([mk('x', 0, [['point', 7, 'open', 'ppps'], ['point', 7, 'open', 'pppsss', true]])], 'pressure').value}`);
+    const pr = area([mk('x', 0, [['point', 7, 'open', 'ppp'], ['point', 7, 'open', 'pppppp', true], ['shoot', 9, 'lone', 'h', true]])], 'pressure');
     L.push(`pressure: capped ${pr.value} | skipped without baseline ${pr.n === 6}`);
     // the new pointing set-ups (practice-pointing-more)
     const pa = sit => area([mk('x', 0, [['point', 7, sit, rep(5, 15)]])], 'pointing').n, va = (k, sit) => area([mk('x', 0, [[k, 7, sit, rep(5, 9)]])], 'versatility').n > 0;
@@ -70,7 +79,7 @@ const { chromium } = require('playwright');
     L.push(`next up faded: ${txt(q('#pr-next p'))}`); return L; });
   await shot('practice-chart-faded');
   await step(async () => { const q = s => document.querySelector(s), qa = s => [...document.querySelectorAll(s)], txt = e => e ? e.textContent.replace(/\s+/g, ' ').trim() : null, L = [];
-    const old = mk('x', 35, [['point', 6, 'open', rep(3, 15)], ['point', 9, 'open', rep(3, 9)]]), cur = mk('x', 0, [['point', 6, 'open', [5, 5, 5, ...rep(3, 12)]]]);
+    const old = mk('x', 35, [['point', 6, 'open', 'pppppppppssssss'], ['point', 9, 'open', 'pppppssss'], ...rep(['point', 7, 'open', 'pps'], 5)]), cur = mk('x', 0, [['point', 6, 'open', 'ppppppppppsssss']]);
     await show([cur, old]); const withOld = !!q('.pr-c-old');
     L.push(`change: ${txt(q('.pr-area-row[data-k="pointing"] .pr-area-d'))}`);
     L.push(`legend: ${qa('.pr-lg span').map(txt).join(',')}`);
@@ -98,15 +107,15 @@ const { chromium } = require('playwright');
     await show([mk('the30', 1, [['point', 6, 'open', rep(5, 15)]])]); L.push(`after reload: outline ${!!q('.pr-c-lv[data-lv="regional"]')}`);
     q('.pr-lg[data-k="regional"]').click(); await new Promise(r => setTimeout(r, 120)); return L; });
   await step(async () => { const q = s => document.querySelector(s), qa = s => [...document.querySelectorAll(s)], txt = e => e ? e.textContent.replace(/\s+/g, ' ').trim() : null, L = [];
-    const t = (days, total) => Object.assign(mk('the30', days, [['point', 6, 'open', rep(1, 30)]]), { total, max: 150 });
-    await show([t(16, 112), t(20, 105), t(25, 118), t(30, 100)]);
+    const t = (days, total) => mk('the30', days, [['point', 6, 'open', 'p'.repeat(total) + 's'.repeat(30 - total)]]);
+    await show([t(16, 21), t(20, 18), t(25, 24), t(30, 15)]);
     L.push(`check-up nudge: 16 days ${/Your last The 30 was 16 days ago\./.test(txt(q('.pr-nudge')))}`);
     L.push(`the30: ${txt(q('.pr-t30-row span'))} | ${txt(q('.pr-t30-row span:nth-child(2)'))} | sparkline points ${q('.pr-spark polyline').getAttribute('points').split(' ').length}`);
     const many = Array.from({ length: 13 }, (_, i) => mk('point-ladder', i, [['point', 6, 'open', rep(3, 15)]]));
     await show(many); const r1 = qa('.pr-rec').length; q('[data-act="pr-more"]').click(); await new Promise(r => setTimeout(r, 120));
     L.push(`recent: rows ${r1} | show more ${qa('.pr-rec').length}`);
-    await show([Object.assign(mk('jack-mark', 0, [['throw', 8, 'mark', [5, 3, 1]]]), { total: 96, max: 150 })]);
-    L.push(`recent: ${txt(q('.pr-rec .pr-rec-n'))} | ${txt(q('.pr-rec .pr-rec-t'))}`); await show(many);
+    await show([mk('the30', 0, [['point', 6, 'open', 'p'.repeat(21) + 's'.repeat(9)]]), mk('the30', 1, [['point', 6, 'open', [...rep(5, 9), ...rep(3, 9), ...rep(1, 6), ...rep(0, 6)]]])]);
+    L.push(`recent: ${txt(q('.pr-rec .pr-rec-n'))} | ${txt(q('.pr-rec .pr-rec-t'))} | old ${txt(qa('.pr-rec')[1]?.querySelector('.pr-rec-n'))} converted ${txt(qa('.pr-rec')[1]?.querySelector('.pr-rec-t'))}`); await show(many);
     L.push(`phone 390: no sideways scroll ${document.documentElement.scrollWidth <= innerWidth} | rows 44px ${qa('.pr-area-row, .pr-rec, .pr-lg, #pr-linked .btn').every(e => e.getBoundingClientRect().height >= 44)}`);
     const sid = many[0].id; q(`.pr-rec[href="#practice.s.${sid}"]`).click(); await new Promise(r => setTimeout(r, 250));
     const ro = !!q('#pr-sum') && !q('#pr-status') && !q('[data-act="pr-again"]');
