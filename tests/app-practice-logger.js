@@ -90,6 +90,10 @@ const { chromium } = require('playwright');
       pr.forEach((r, j) => { if (r.scene[0] !== r.k[0] || (j && pr[j - 1].scene === r.scene)) ok = false; (r.k === 'point' ? pd : sd).push(r.d); }); }
     const pr = last.filter(r => r.p);
     L.push(`pressure: the30 rounds ${last.length} | pressure ${pr.length} | points ${pr.filter(r => r.k === 'point').length} shoots ${pr.filter(r => r.k === 'shoot').length} | scenes ok ${ok} | point d ${Math.min(...pd)}..${Math.max(...pd)} shoot d ${Math.min(...sd)}..${Math.max(...sd)}`);
+    // more scenes (practice-scenes): 10 of each kind, and none comes back within a session until all of its kind have been used
+    const ids = Object.keys(C.PR_SCENES), reps = id => { let n = 0; for (let i = 0; i < 50; i++) { const sc = C.prMakeRounds(C.PRACTICE.find(s => s.id === id)).filter(r => r.p).map(r => r.scene); if (new Set(sc).size !== sc.length) n++; } return n; };
+    L.push(`scenes: point ${ids.filter(x => x[0] === 'p').length} | shoot ${ids.filter(x => x[0] === 's').length} | ids unique ${new Set(ids).size === ids.length}`);
+    L.push(`sudden death x50: scene repeats in a session ${reps('sudden-death')}`, `the30 x50: scene repeats in a session ${reps('the30')}`);
     await go('#practice.sudden-death.go'); await act('pr-replace'); await act('pr-go');
     sessionStorage.setItem('calls', JSON.stringify(run().rounds.map(r => [r.k, r.d, r.scene])));
     L.push(`pressure screen: ${txt(q('.pr-pb'))} | scene ${!!txt(q('.pr-scene'))} | call ${/^(Point|Shoot) at \d+ m$/.test(txt(q('.pr-call')))}`);
@@ -98,6 +102,10 @@ const { chromium } = require('playwright');
     L.push(`target: fits ${t.left >= 0 && t.right <= innerWidth && t.height <= innerHeight} | buttons 48px ${qa('#pr-run button, #pr-run .btn').every(e => e.getBoundingClientRect().height >= 48)} | no sideways scroll ${document.documentElement.scrollWidth <= innerWidth}`);
     await go('#practice.sudden-death.go'); q('#pr-ask a.btn').click(); await w(200); await go('#practice.sudden-death.go');
     return L; });
+  // the new scenes in French (practice-scenes)
+  await p.click('[data-act="lang-menu"]'); await p.waitForTimeout(60); await p.click('[data-lang="fr"]'); await p.waitForTimeout(300);
+  console.log('French scene p9: ' + await p.evaluate(() => window.__carreau.tr(window.__carreau.PR_SCENES.p9)));
+  await p.click('[data-act="lang-menu"]'); await p.waitForTimeout(60); await p.click('[data-lang="en"]'); await p.waitForTimeout(300);
   await shot('practice-ask');
   await step(async () => { const { q, act, w } = window.__h; await act('pr-replace'); await act('pr-go'); sessionStorage.setItem('calls', JSON.stringify(window.__h.run().rounds.map(r => [r.k, r.d, r.scene]))); return []; });
   await shot('practice-pressure');
