@@ -807,8 +807,11 @@ async function orgLogout() {
   try { await deleteDoc(doc(FB.db, "organisers", AUTH.user.uid)); } catch (e) { console.error(e); }
   ORG.code = null; ORG.info = null; unsubOrgCode?.(); unsubOrgCode = null; startWatching(); toast("Logged out. Your competitions are kept; log in again with the same code to run them."); render();
 }
-const until = ms => { const h = Math.max(0, Math.round((ms - Date.now()) / 36e5)); return h >= 48 ? `${Math.round(h / 24)} days` : h >= 1 ? `${h} hour${h === 1 ? "" : "s"}` : "less than an hour"; };
-const dayTime = ms => new Date(ms).toLocaleString(undefined, { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+// how long a code has left, and when it ends, in the visitor's language (translations-leftovers)
+const until = ms => { const h = Math.max(0, Math.round((ms - Date.now()) / 36e5)), loc = LOCALES[I18N.lang] || "en-GB";
+  const unit = (n, u) => { try { return new Intl.NumberFormat(loc, { style: "unit", unit: u, unitDisplay: "long" }).format(n); } catch { return `${n} ${u}${n === 1 ? "" : "s"}`; } };
+  return h >= 48 ? unit(Math.round(h / 24), "day") : h >= 1 ? unit(h, "hour") : tr("less than an hour"); };
+const dayTime = ms => new Date(ms).toLocaleString(LOCALES[I18N.lang], { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 function loginView() {
   const back = `<button class="btn sm" data-act="org-back">Back to competitions</button>`;
   if (!loginMode() && !isAdmin()) return `<div class="stack" style="max-width:560px"><div class="spread"><h2>Organiser login</h2>${back}</div>
@@ -819,7 +822,9 @@ function loginView() {
     return `<div class="stack" style="max-width:640px"><div class="spread"><h2>Organiser</h2>${back}</div>
       <div class="panel stack ${ok ? "" : "rp-live"}">
         ${ORG.info.label ? `<div class="eyebrow" data-notr>${esc(ORG.info.label)}</div>` : ""}
-        <p>${ok ? `You're logged in with code <b data-notr>${esc(ORG.code)}</b>. It works until <b>${esc(dayTime(ORG.info.expiresAt))}</b> (${until(ORG.info.expiresAt)} left).` : ORG.info.revoked ? `Code <b data-notr>${esc(ORG.code)}</b> has been switched off by the admin.` : `Code <b data-notr>${esc(ORG.code)}</b> expired on ${esc(dayTime(ORG.info.expiresAt))}.`}</p>
+        <p class="org-state">${ok ? `${trAround("You're logged in with code {x}.", `<b data-notr>${esc(ORG.code)}</b>`)} ${trAround2("It works until {x} ({x} left).", `<b data-notr>${esc(dayTime(ORG.info.expiresAt))}</b>`, `<span data-notr>${esc(until(ORG.info.expiresAt))}</span>`)}`
+          : ORG.info.revoked ? trAround("Code {x} has been switched off by the admin.", `<b data-notr>${esc(ORG.code)}</b>`)
+          : trAround2("Code {x} expired on {x}.", `<b data-notr>${esc(ORG.code)}</b>`, `<span data-notr>${esc(dayTime(ORG.info.expiresAt))}</span>`)}</p>
         <p class="small muted">${ok ? "You can create competitions and run them. Log in with the same code on another phone or laptop and you'll see the same competitions there." : "Your competitions are kept and everyone can still follow them, but they can't be changed any more. Ask the admin for a new code if you need more time."}</p>
         <div class="row">${ok ? `<button class="btn primary" data-act="org-new">Create a competition</button>` : ""}<button class="btn" data-act="org-logout">Log out</button></div>
         ${ok ? `<div>${S.guideLink("first")}</div>` : ""}
