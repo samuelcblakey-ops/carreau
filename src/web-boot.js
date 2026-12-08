@@ -1438,7 +1438,7 @@ async function handleHash() {
   const { tid, code } = readHash();
   if (tid === "admin") { CLEAN.ran = false; CLEAN.cal = null; S.overlayView = adminView; render(); autoCleanup(); return; }
   if (tid === "guides") { S.overlayView = guidesView; render(); return; }
-  if (tid === "login") { if (code) { ORG.prefill = code; history.replaceState(null, "", "#login"); loginWithLink(code); } S.overlayView = loginView; render(); return; }
+  if (tid === "login") { S.overlayView = loginView; if (code) { ORG.prefill = code; history.replaceState(null, "", "#login"); loginWithLink(code); } render(); return; }
   if (!tid) { render(); return; }
   S.home = false;
   if (tid !== S.tid) { S.tid = tid; S.matches = {}; restart(); }
