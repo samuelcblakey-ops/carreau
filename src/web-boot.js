@@ -576,7 +576,8 @@ async function joinTeam(tid, teamId, code) {
     const t = S.tournaments[tid]; const nm = t?.teams?.find(e => e.id === teamId)?.name; toast(`This phone now enters scores for ${nm || "your team"}.`); return true; }
   catch (e) { console.error(e); toast("That team link didn't work. Ask the organiser for a new one."); return false; }
 }
-async function joinWithCode(tid, raw) {
+// quiet: say nothing when the code doesn't work (the organiser login page tries a competition's code after its own, login-takes-comp-code)
+async function joinWithCode(tid, raw, quiet = false) {
   const tm = /^t-([A-Za-z0-9]+)-([A-Z0-9]+)$/.exec(String(raw || "")); if (tm && tid && AUTH.user) return joinTeam(tid, tm[1], tm[2]);
   const pk = /^pk-([A-Z0-9]+)-([A-Z0-9]+)$/.exec(String(raw || "")); if (pk && tid && AUTH.user) return joinPick(tid, pk[1], pk[2]);
   const code = String(raw || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
@@ -590,7 +591,7 @@ async function joinWithCode(tid, raw) {
       return true;
     } catch (e) { /* not this role: try the next */ }
   }
-  toast("That code didn't work. Check it with the organiser.");
+  if (!quiet) toast("That code didn't work. Check it with the organiser.");
   return false;
 }
 
@@ -779,19 +780,28 @@ const msOf = v => v == null ? 0 : typeof v === "number" ? v : v.toMillis ? v.toM
 function watchOrg() {
   unsubOrg?.(); unsubOrg = null; if (!FB || !AUTH.user) return;
   unsubOrg = onSnapshot(doc(FB.db, "organisers", AUTH.user.uid), d => {
+    ORG.seen = true; // this device's login is known (the login link waits for it)
     const code = d.exists() ? d.data().code : null;
     if (code !== ORG.code) { ORG.code = code; ORG.info = null; unsubOrgCode?.(); unsubOrgCode = null;
       if (code) unsubOrgCode = onSnapshot(doc(FB.db, "orgcodes", code), c => { ORG.info = c.exists() ? { label: c.data().label || "", expiresAt: msOf(c.data().expiresAt), revoked: !!c.data().revoked, id: c.data().id || "" } : { label: "", expiresAt: 0, revoked: true, id: "" }; startWatching(); render(); }, () => { ORG.info = null; render(); });
       startWatching(); }
     render();
-  }, () => {});
+  }, () => { ORG.seen = true; });
 }
 async function orgLogin(raw) {
   const code = String(raw || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
   if (!code) { ORG.err = "Type the code you were given."; render(); return; }
   ORG.busy = true; ORG.err = ""; render();
   try { await setDoc(doc(FB.db, "organisers", AUTH.user.uid), { code, at: Date.now() }); ORG.busy = false; toast("You're logged in as an organiser."); history.replaceState(null, "", "#login"); render(); }
-  catch (e) { console.error(e); ORG.busy = false; ORG.err = "That code isn't valid or has expired. Check it with the SN Pétanque admin."; render(); }
+  catch (e) {
+    // not an organiser login code: it may be the organiser (or scorer) code of the competition this device came from, which Sharing
+    // shows ("Organiser code: …") and which can't be typed anywhere else while organiser login is on (login-takes-comp-code)
+    const tid = S.tid, t = tid ? S.tournaments[tid] : null;
+    if (t && !S.permFn(t).edit && await joinWithCode(tid, code, true)) {
+      ORG.busy = false; ORG.err = ""; ORG.prefill = ""; S.overlayView = null; history.replaceState(null, "", "#" + tid); render(); return;
+    }
+    console.error(e); ORG.busy = false; ORG.err = "That code isn't valid or has expired. Check it with the SN Pétanque admin."; render();
+  }
 }
 async function orgLogout() {
   try { await deleteDoc(doc(FB.db, "organisers", AUTH.user.uid)); } catch (e) { console.error(e); }
@@ -950,7 +960,9 @@ function watchRole() {
 function watchCodes(tid) {
   if (unsubCodes || tid !== S.tid) return;
   const t = S.tournaments[tid];
-  if (!(isOwner(t) || isAdmin() || ROLE[tid] === "edit")) return;
+  // its organisers read the codes (the rules agree, canEdit): the device that made it, the admin, an organiser-link holder, and any
+  // device logged in with the organiser code it was made with (org-link-second-device: a second phone had no organiser link)
+  if (!(isOwner(t) || isAdmin() || ROLE[tid] === "edit" || byMyOrg(t))) return;
   unsubCodes = onSnapshot(doc(FB.db, "tournaments", tid, "private", "codes"), d => { if (d.exists()) { CODES[tid] = d.data(); render(); } }, () => {});
 }
 function restart() { if (!FB) return; startWatching(); watchRole(); renderFooter(); }
@@ -1482,6 +1494,15 @@ function startNew() {
   if (S.canCreate()) { render(); document.querySelector('#tsel [data-act="new-t"]')?.click(); }
   else { S.overlayView = loginMode() ? loginView : null; render(); }
 }
+// the login link (#login.<code>) logs in by itself once the site settings and this device's own login are known
+// (login-link-logs-in): checked straight away, organiser login still looked off, so the link only filled the code in
+function loginWithLink(code, tries = 0) {
+  const c = String(code || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+  if (!c || S.overlayView !== loginView) return; // the visitor has moved on
+  if (!SITE.loaded || !AUTH.user || !ORG.seen || (ORG.code && !ORG.info)) { if (tries < 150) setTimeout(() => loginWithLink(code, tries + 1), 100); return; }
+  if (!loginMode() || orgActive() || ORG.code === c || ORG.busy) return; // already logged in (this code or another) or nothing to log in to
+  orgLogin(c);
+}
 async function handleHash() {
   // an event page (event-page) reads only a Pick the Winner private link (#<competition>.pk-<pid>-<key>): it opens the
   // event's Pick the Winner tab as that player, and the address goes back to the event's own
@@ -1516,7 +1537,7 @@ async function handleHash() {
   const { tid, code } = readHash();
   if (tid === "admin") { CLEAN.ran = false; CLEAN.cal = null; S.overlayView = adminView; render(); autoCleanup(); return; }
   if (tid === "guides") { S.overlayView = guidesView; render(); return; }
-  if (tid === "login") { if (code) { ORG.prefill = code; history.replaceState(null, "", "#login"); if (AUTH.user && loginMode() && !orgActive()) await orgLogin(code); } S.overlayView = loginView; render(); return; }
+  if (tid === "login") { S.overlayView = loginView; if (code) { ORG.prefill = code; history.replaceState(null, "", "#login"); loginWithLink(code); } render(); return; }
   if (!tid) { render(); return; }
   S.home = false;
   if (tid !== S.tid) { S.tid = tid; S.matches = {}; restart(); }
