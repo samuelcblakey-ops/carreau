@@ -135,6 +135,13 @@ const { chromium } = require('playwright');
     const sw = C.prMakeRounds(find('shoot-ways')); L.push(`shoot-ways: rounds ${sw.length} | calls ${[0, 3, 6, 9].map(i => C.prCall(sw[i])).join(',')}`);
     L.push(`shoot-ways rows: ${[0, 3, 6, 9].map(i => C.prShort(sw[i])).join(',')}`);
     L.push(`insight shoot-ways: ${C.prInsights(fill('shoot-ways', (r, i, j) => !r.tech ? 'carreau' : r.tech === 'devant' ? 'hit' : r.tech === 'fer' && j === 0 ? 'hit' : 'miss')).find(x => /^Your best shot/.test(x))}`);
+    // spin past it (practice-spin): a left and a right round at each distance
+    { const sp = C.prMakeRounds(find('spin')), side = t => sp.filter(r => r.tech === t).reduce((a, r) => a + r.n, 0);
+      L.push(`spin: rounds ${sp.length} | order left,right,left,right… ${sp.every((r, i) => r.tech === (i % 2 ? 'right' : 'left'))} | d ${sp.map(r => r.d).join(',')} | left ${side('left')} right ${side('right')}`);
+      await fresh('#practice.spin.go'); L.push(`spin round: buttons ${btns()} | call ${txt(q('.pr-call'))}`);
+      await res('pass', 'short', 'long'); await act('pr-next'); L.push(`spin right round: ${txt(q('.pr-call'))} | row ${C.prShort(run().rounds[1])}`);
+      let l = 0, r = 0; const ins = C.prInsights(fill('spin', rd => rd.tech === 'left' ? (l++ < 8 ? 'pass' : 'short') : (r++ < 11 ? 'pass' : 'long')));
+      L.push(`insight spin: ${ins.find(x => /^From the left/.test(x))}`); await go('#practice.sudden-death.go'); }
     // the insights, from made-up rounds: misses mostly short, a distance gap and carreaux among the hits
     { const P = (d, x) => ({ k: 'point', d, sit: 'open', n: 3, b: [...x].map(c => ({ r: { p: 'pass', s: 'short', l: 'long' }[c] })) }), S = x => ({ k: 'shoot', d: 7, sit: 'lone', n: x.length, b: [...x].map(c => ({ r: { c: 'carreau', h: 'hit', m: 'miss' }[c] })) });
       L.push(`insights: ${C.prInsights([P(6, 'ppp'), P(6, 'ppp'), P(10, 'pss'), P(10, 'ssl'), P(10, 'lps'), S('cch'), S('hhh'), S('chh'), S('m')]).join(' | ')}`); }
