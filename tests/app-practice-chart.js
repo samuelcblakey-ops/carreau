@@ -63,6 +63,8 @@ const { chromium } = require('playwright');
     const pa = sit => area([mk('x', 0, [['point', 7, sit, rep(5, 15)]])], 'pointing').n, va = (k, sit) => area([mk('x', 0, [[k, 7, sit, rep(5, 9)]])], 'versatility').n > 0;
     L.push(`pointing counts beat: ${pa('beat') === 15} | pointing counts promote: ${pa('promote') > 0} | versatility set-ups include ${[['point', 'beat'], ['behind', 'behind'], ['point', 'promote']].filter(([k, x]) => va(k, x)).map(x => x[1]).join(',')}`);
     L.push(`pointing counts spin: ${area([mk('x', 0, [['point', 7, 'spin', 'p'.repeat(15)]])], 'pointing').n === 15} | versatility set-ups include spin: ${va('point', 'spin')}`); // practice-spin
+    L.push(`versatility set-ups include drag: ${va('point', 'drag')} | pointing counts drag: ${area([mk('x', 0, [['point', 7, 'drag', 'p'.repeat(15)]])], 'pointing').n > 0}`); // practice-drag-back
+    L.push(`drag passes feed versatility: ${area([mk('x', 0, [['point', 7, 'drag', 'p'.repeat(12) + 's'.repeat(18)]])], 'versatility').value === 40}`);
     // three ways to shoot (practice-shooting-more): only Versatility counts it
     { const sa = key => area([mk('x', 0, [['shoot', 7, 'shotway', [5, 5, 5, 3, 3, 3, 5, 5, 5, 3, 3, 3]]])], key).n > 0;
       L.push(`shooting counts shotway: ${sa('shooting')} | carreau counts shotway: ${sa('carreau')} | versatility set-ups include shotway: ${sa('versatility')}`); }

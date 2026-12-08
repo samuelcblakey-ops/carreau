@@ -142,6 +142,11 @@ const { chromium } = require('playwright');
       await res('pass', 'short', 'long'); await act('pr-next'); L.push(`spin right round: ${txt(q('.pr-call'))} | row ${C.prShort(run().rounds[1])}`);
       let l = 0, r = 0; const ins = C.prInsights(fill('spin', rd => rd.tech === 'left' ? (l++ < 8 ? 'pass' : 'short') : (r++ < 11 ? 'pass' : 'long')));
       L.push(`insight spin: ${ins.find(x => /^From the left/.test(x))}`); await go('#practice.sudden-death.go'); }
+    // drag the jack back (practice-drag-back): the pointing buttons with a 50 cm pass line
+    { await fresh('#practice.drag-back.go'); L.push(`drag round: buttons ${btns()} | small ${small()}`);
+      await res('pass', 'short', 'long'); L.push(`drag: call ${txt(q('.pr-call'))} | summary row ${C.prShort(run().rounds[0])} · ${C.prPasses(run().rounds[0])} of 3`);
+      let k = 0; const ins = C.prInsights(fill('drag-back', () => { const i = k++; return i < 18 ? 'pass' : i < 27 ? 'short' : 'long'; }));
+      L.push(`insight drag: ${ins.find(x => /^Most/.test(x))}`); await go('#practice.sudden-death.go'); }
     // the insights, from made-up rounds: misses mostly short, a distance gap and carreaux among the hits
     { const P = (d, x) => ({ k: 'point', d, sit: 'open', n: 3, b: [...x].map(c => ({ r: { p: 'pass', s: 'short', l: 'long' }[c] })) }), S = x => ({ k: 'shoot', d: 7, sit: 'lone', n: x.length, b: [...x].map(c => ({ r: { c: 'carreau', h: 'hit', m: 'miss' }[c] })) });
       L.push(`insights: ${C.prInsights([P(6, 'ppp'), P(6, 'ppp'), P(10, 'pss'), P(10, 'ssl'), P(10, 'lps'), S('cch'), S('hhh'), S('chh'), S('m')]).join(' | ')}`); }

@@ -18,6 +18,7 @@ const { chromium } = require('playwright');
     L.push(`hub: groups ${qa('.pr-gh').map(txt).join(',')} | cards ${qa('.pr-card').length}`, `hub cards match the data: ${qa('.pr-card').length === C.PRACTICE.length}`);
     const c = q('.pr-card[data-pr="the30"]'); L.push(`card the30: ${txt(c.querySelector('.pr-card-n'))} | chips ${c.querySelectorAll('.pr-chip').length} | meta ${txt(c.querySelector('.pr-meta'))}`);
     { const pl = q('.pr-card[data-pr="point-ladder"]'); L.push(`card point-ladder: meta ${txt(pl.querySelector('.pr-meta'))}`); }
+    { const c = q('.pr-card[data-pr="drag-back"]'); L.push(`card drag-back: tag ${txt(c.querySelector('.pr-adv'))} | meta ${txt(c.querySelector('.pr-meta'))}`, `advanced tags: ${qa('.pr-card .pr-adv').length}`); } // practice-drag-back
     { const odd = { 'precision-card': 20, 'sudden-death': 8 }; L.push(`sizes: 30 boules every session but Precision card 20, Sudden death 8 | ${C.PRACTICE.every(s => s.boules === (odd[s.id] || 30) && C.prBoules(s) === s.boules)}`); }
     q('.pr-card[data-pr="point-ladder"]').click(); await w(250);
     L.push(`open point-ladder: hash ${location.hash} | heading ${txt(q('.pr-gn'))}`);
@@ -26,6 +27,7 @@ const { chromium } = require('playwright');
     const outs = async id => { location.hash = '#practice.' + id; await w(200); return qa('.pr-out li b').map(txt).join(','); };
     L.push(`guide shoot-ladder: outcomes ${await outs('shoot-ladder')}`);
     L.push(`guide shoot-jack: outcomes ${await outs('shoot-jack')}`);
+    location.hash = '#practice.drag-back'; await w(200); L.push(`guide drag-back: wider pass line ${/50 cm, not 30/.test(txt(q('#pr-wide')) || '') && !!q('.pr-gn .pr-adv')}`);
     { const sc = () => txt(qa('.pr-guide h3').find(h => txt(h) === 'How to score')?.nextElementSibling);
       location.hash = '#practice.point-ladder'; await w(200); L.push(`guide point-ladder score: ${sc()}`);
       location.hash = '#practice.the30'; await w(200); const wy = txt(qa('.pr-guide h3').find(h => txt(h) === 'Why it matters')?.nextElementSibling) || '';
