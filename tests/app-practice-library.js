@@ -1,0 +1,49 @@
+// My game's practice library (practice-library) in the local build, with a fake linked device: the hub lists every session by
+// group, each card opens its guide at #practice.<id> (what it trains, why, set-up with a diagram, kit, scoring and a tip).
+const { chromium } = require('playwright');
+(async () => {
+  const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 390, height: 844 } });
+  const errs = []; p.on('pageerror', e => errs.push(e.message));
+  await p.goto(process.env.APP_URL); await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(300);
+  const link = () => p.evaluate(() => { window.__carreau.S.practice = { state: () => ({ name: "Test Player", on: true }), link() {}, unlink() {} }; });
+  await link();
+  const out = await p.evaluate(async () => { const C = window.__carreau, S = C.S, w = ms => new Promise(r => setTimeout(r, ms)), q = s => document.querySelector(s), qa = s => [...document.querySelectorAll(s)]; const L = [];
+    const txt = e => e ? e.textContent.replace(/\s+/g, ' ').trim() : null; try {
+    location.hash = '#practice'; await w(250);
+    L.push(`hub: groups ${qa('.pr-gh').map(txt).join(',')} | cards ${qa('.pr-card').length}`);
+    const c = q('.pr-card[data-pr="the30"]'); L.push(`card the30: ${txt(c.querySelector('.pr-card-n'))} | chips ${c.querySelectorAll('.pr-chip').length} | meta ${txt(c.querySelector('.pr-meta'))}`);
+    q('.pr-card[data-pr="point-ladder"]').click(); await w(250);
+    L.push(`open point-ladder: hash ${location.hash} | heading ${txt(q('.pr-gn'))}`);
+    L.push(`guide sections: ${qa('.pr-guide h3').map(txt).join(',')}`);
+    L.push(`guide point-ladder: steps ${qa('.pr-steps li').length} | kit ${qa('.pr-kit li').length} | diagram ${!!q('.pr-guide svg.pr-dg[role="img"]')}`);
+    const outs = async id => { location.hash = '#practice.' + id; await w(200); return qa('.pr-out li b').map(txt).join(','); };
+    L.push(`guide shoot-ladder: outcomes ${await outs('shoot-ladder')}`);
+    L.push(`guide shoot-jack: outcomes ${await outs('shoot-jack')}`);
+    let ok = { d: 0, why: 0, tip: 0 };
+    for (const s of C.PRACTICE) { location.hash = '#practice.' + s.id; await w(120);
+      if (q('.pr-guide svg.pr-dg[role="img"]')?.getAttribute('aria-label') === 'Set-up for ' + s.name && q('.pr-guide svg circle, .pr-guide svg rect')) ok.d++;
+      if (q('.pr-guide')?.textContent.includes(s.why)) ok.why++; if (q('.pr-tip p')?.textContent === s.tip) ok.tip++; }
+    const n = C.PRACTICE.length; L.push(`every session: diagram ${ok.d === n} | why ${ok.why === n} | tip ${ok.tip === n} (${n})`);
+    location.hash = '#practice.nope'; await w(200); L.push(`unknown id: hub ${qa('.pr-card').length === 10 && !q('.pr-guide')}`);
+    location.hash = '#practice.blocker'; await w(200); q('.pr-guide a[href="#practice"]').click(); await w(250);
+    L.push(`back: hash ${location.hash} | cards ${qa('.pr-card').length}`);
+    L.push(`phone 390: no sideways scroll ${document.documentElement.scrollWidth <= innerWidth} | cards 44px ${qa('.pr-card, .pr-guide .btn, #pr-box .btn').every(e => e.getBoundingClientRect().height >= 44)}`);
+    const r = C.PRACTICE.find(s => s.id === 'the30').rounds; L.push(`data: rounds the30 ${r.length} | boules match ${C.PRACTICE.every(s => C.prBoules(s) === s.boules)}`);
+  } catch (e) { L.push('ERROR ' + e.message + ' ' + e.stack); } return L; });
+  out.forEach(l => console.log(l));
+  const shot = async (hash, name) => { await p.evaluate(h => { location.hash = h; }, hash); await p.waitForTimeout(250); await p.screenshot({ path: `test-results/${name}.png`, fullPage: true }); };
+  const theme = t => p.evaluate(t => { document.documentElement.dataset.theme = t; }, t);
+  for (const t of ['light', 'dark']) { await theme(t);
+    await shot('#practice', `practice-hub-${t}`); for (const id of ['the30', 'blocker', 'precision-card']) await shot('#practice.' + id, `practice-${id}-${t}`); }
+  await theme('light');
+  // the page in French
+  await p.evaluate(() => { location.hash = '#practice'; }); await p.waitForTimeout(150);
+  await p.click('[data-act="lang-menu"]'); await p.waitForTimeout(60); await p.click('[data-lang="fr"]'); await p.waitForTimeout(300); await link();
+  await p.evaluate(() => { location.hash = '#practice.three-ways'; }); await p.waitForTimeout(100); await p.evaluate(() => { location.hash = '#practice'; }); await p.waitForTimeout(250);
+  console.log('French: ' + await p.evaluate(() => document.querySelector('.pr-lead').textContent.trim()));
+  await shot('#practice.blocker', 'practice-blocker-fr');
+  await p.click('[data-act="lang-menu"]'); await p.waitForTimeout(60); await p.click('[data-lang="en"]'); await p.waitForTimeout(300); await link();
+  await p.setViewportSize({ width: 1280, height: 900 });
+  await shot('#practice', 'practice-hub-desktop'); await shot('#practice.the30', 'practice-the30-desktop');
+  console.log('errs', JSON.stringify(errs)); await b.close();
+})();

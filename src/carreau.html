@@ -161,6 +161,19 @@ label.f,.fields>*{min-width:0}
 .pk-row .pk-name,.pk-row .pk-src{flex:2 1 180px}.pk-close{flex:3 1 250px;min-width:0;display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600;color:var(--muted)}
 .pk-close>span{text-transform:uppercase;letter-spacing:.06em;font-size:11px}.pk-close .row{flex-wrap:wrap!important}.pk-close input[type=date]{flex:1 1 150px;min-width:0}.pk-close input[type=time]{flex:1 1 110px;min-width:0}
 .pick-page .btn,#pick-setup .btn{min-height:44px}
+.pr-lead{margin:0;font-size:16px;line-height:1.45;color:var(--ink)}.pr-hello{margin:0}.pr-gh{margin:6px 0 0;font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--ink)}
+.pr-card{display:flex;align-items:center;gap:12px;min-height:44px;color:var(--ink);text-decoration:none;border-left:4px solid var(--accent);-webkit-tap-highlight-color:transparent}.pr-card:hover,.pr-card:active{background:var(--surface-2)}
+.pr-card-b{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}.pr-card-n{font-size:17px}.pr-card-l{font-size:15px;line-height:1.4}.pr-go{flex:none;font-size:28px;line-height:1;color:var(--accent)}
+.pr-chips{display:flex;flex-wrap:wrap;gap:6px}.pill.pr-chip{background:var(--accent);color:var(--accent-ink)}.pill.pr-chip-also{background:var(--surface-2);color:var(--ink);border:1px solid var(--line)}
+.pr-meta{font-size:13px;font-weight:600;color:var(--muted)}.pr-foot{margin:0}.pr-gn{margin:0}
+.pr-guide .pr-sec{gap:8px}.pr-guide h3{margin:0;font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--accent)}.pr-guide p,.pr-guide li{font-size:16px;line-height:1.5;color:var(--ink);margin:0}
+.pr-also{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:14px;font-weight:600}.pr-steps,.pr-kit,.pr-out{margin:0;padding-left:1.4em;display:grid;gap:6px}
+.pr-tip{background:var(--accent-soft);border-radius:12px;padding:14px 16px;border-left:4px solid var(--accent)}
+.pr-dg{width:100%;max-width:420px;height:auto;display:block;background:var(--surface-2);border:1px solid var(--line);border-radius:12px}
+.pr-dg-c{fill:none;stroke:var(--accent);stroke-width:3}.pr-dg-l{stroke:var(--line);stroke-width:2}.pr-dg-m{stroke:var(--muted);stroke-width:2}.pr-dg-t{font:600 12px var(--body,system-ui);fill:var(--ink)}.pr-dg-r{font-size:13px;fill:var(--accent)}
+.pr-dg-j{fill:var(--jack);stroke:var(--jack-ink);stroke-width:1}.pr-dg-b{fill:var(--muted);stroke:var(--ink);stroke-width:1.5}.pr-dg-o{opacity:.55}.pr-dg-f{opacity:.3}.pr-dg-k{fill:none;stroke:var(--ink);stroke-width:1.5;stroke-dasharray:3 3}
+.pr-dg-p{fill:none;stroke:var(--accent);stroke-width:2.5;stroke-dasharray:5 5;stroke-linecap:round}.pr-dg-z{fill:var(--accent);opacity:.3}.pr-dg-q{font:700 34px var(--body,system-ui);fill:var(--accent)}
+.pr-dg-pn{fill:var(--surface);stroke:var(--line)}.pr-dg-x{fill:var(--ink)}
 .pr-page .btn,.pr-page input,#adm-practice .btn,#adm-practice input:not([type=checkbox]){min-height:44px}#adm-practice .erow{flex-wrap:wrap}#adm-practice label.chk{min-height:44px;display:flex;align-items:center} /* My game player codes (player-codes): phone-sized controls */
 input[type=time]{background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:8px 10px;color:var(--ink);min-height:40px}
 .pk-zone{white-space:nowrap}.pk-x{min-width:44px;min-height:44px;font-size:20px;line-height:1}
@@ -4534,9 +4547,10 @@ function practiceBoxHtml() {
   if (!X) return `<div class="panel" id="pr-local"><p>My game is on snpetanque.com.</p></div>`;
   const st = X.state();
   if (st.loading) return `<div class="empty">Loading…</div>`;
-  if (st.name) return `<div class="panel stack" id="pr-linked"><h3>${trAround("Hello, {x}", `<span data-notr>${esc(st.name)}</span>`)}</h3>
-      <p class="muted">Your player profile starts here. Practice sessions and your player chart come next.</p></div>
-    <div><button type="button" class="btn sm ghost" data-act="pr-unlink">Not you? Use a different code</button></div>`;
+  if (st.name) { const s = prSession(S.liveRoute?.sc); if (s) return prDetailHtml(s); // a session's guide (practice-library)
+    return `<div class="stack" id="pr-linked" style="gap:18px"><h3 class="pr-hello">${trAround("Hello, {x}", `<span data-notr>${esc(st.name)}</span>`)}</h3>
+      ${prLibraryHtml()}</div>
+    <div><button type="button" class="btn sm ghost" data-act="pr-unlink">Not you? Use a different code</button></div>`; }
   if (!st.on) return `<div class="panel" id="pr-off"><p>My game isn't open yet.</p></div>`;
   return `<div class="panel stack" id="pr-entry">
     ${st.revoked ? `<div class="notice">Your player code has changed. Enter your new code.</div>` : ""}
@@ -4564,7 +4578,155 @@ async function practiceUnlink() {
   try { await S.practice?.unlink(); } catch (e) { console.warn(e); toast("That didn't save. Check your connection and try again."); }
   const P = prPage(); P.err = ""; P.val = ""; practicePaint(); $("#pr-code")?.focus();
 }
+// My game: the practice library (practice-library), PR_SESSIONS (web-boot has its own PRACTICE). Every session a linked player can pick, with its guide. The text a player
+// reads is English here and translated on the page (localize), like the rest of the app. `rounds` are what the session logger
+// (practice-logger) plays: { k, d, sit, n, tech? } or { pressure: n } (n single pressure boules, made when the session starts).
+const PR_GROUPS = [["check", "Your check-up"], ["point", "Pointing"], ["shoot", "Shooting"], ["pressure", "Under pressure"]]; // i18n-ok: shown through prWord
+const PR_AREAS = { pointing: "Pointing", shooting: "Shooting", carreau: "Carreau", range: "Range", versatility: "Versatility", consistency: "Consistency", pressure: "Pressure", tactics: "Tactics" }; // i18n-ok: shown through prWord
+// "Pointing" and "Shooting" already mean other things in the tables ("Shooting" is "shooting now"), so the practice words have keys of their own
+const prWord = en => trAs(en + " (practice)", en);
+const prR = (k, ds, sit, n, x) => ds.map(d => Object.assign({ k, d, sit, n }, x || {}));
+const PR_SHOOT_OUT = [["Carreau 5", "your boule stayed on the spot."], ["Hit 3", "you knocked it away and your boule ran on."], ["Touched 1", "you clipped it but it barely moved."], ["Miss 0", "no contact."]];
+const PR_JACK_OUT = [["Hit 5", "you moved the jack away."], ["Touched 1", "you clipped it but it barely moved."], ["Miss 0", "no contact."]];
+const PR_MARKS = "Chalk or markers for the distances";
+const PR_SESSIONS = [
+  { id: "the30", group: "check", name: "The 30", line: "Your regular check-up: the same 30 boules every time.",
+    trains: ["pointing", "shooting", "carreau", "range", "versatility", "consistency", "pressure"], also: [], boules: 30, mins: 30, diagram: "the30", out: "shoot",
+    why: "Because it never changes, The 30 shows whether you're really improving. Do it about once a week, on the same kind of ground if you can, and compare your score out of 150.",
+    setup: ["Mark 6, 7, 8, 9 and 10 m from your circle.", "Rounds 1 to 3: point at a jack on the 6, 8 and then 10 m mark.",
+      "Round 4: point at a jack at 7 m with a boule placed 1 m in front of it, on your line.", "Rounds 5 to 7: shoot a lone boule on the 6, 8 and then 9 m mark.",
+      "Round 8: shoot the middle one of three boules side by side at 7 m, a hand's width apart.", "Rounds 9 and 10: six single boules. The app tells you what to play and where."],
+    kit: ["6 boules (3 to throw, up to 3 to set up; borrow a second set if you need to)", "A jack", "A tape measure", PR_MARKS],
+    score: "Pointing: tap where each boule finished, around the jack. Shooting: tap Carreau, Hit, Touched or Miss after each shot.",
+    tip: "Warm up for 5 minutes first and don't log it. Then treat every boule like a real one: same routine, every time.",
+    rounds: [...prR("point", [6, 8, 10], "open", 3), ...prR("point", [7], "blocker", 3), ...prR("shoot", [6, 8, 9], "lone", 3), ...prR("shoot", [7], "between", 3), { pressure: 6 }] },
+  { id: "point-ladder", group: "point", name: "Pointing ladder", line: "Point at every distance from 6 to 10 m.",
+    trains: ["pointing", "range"], also: ["consistency"], boules: 15, mins: 15, diagram: "ladder", ds: [6, 7, 8, 9, 10],
+    why: "Most players have a favourite distance and struggle away from it. The ladder shows where your pointing drops off, so you know which distance to work on.",
+    setup: ["Mark 6, 7, 8, 9 and 10 m from your circle.", "Put the jack on the 6 m mark and point 3 boules.", "Log them, pick them up, then move the jack to the next mark."],
+    kit: ["3 boules", "A jack", "A tape measure", PR_MARKS],
+    score: "Tap where each boule finished. Within 10 cm of the jack scores 5, within 30 cm 3, within 50 cm 1, further 0.",
+    tip: "Pick your landing spot (la donnée) before each throw and watch that spot, not the jack.",
+    rounds: prR("point", [6, 7, 8, 9, 10], "open", 3) },
+  { id: "blocker", group: "point", name: "Past a blocker", line: "Get to the jack when a boule is in the way.",
+    trains: ["versatility"], also: ["pointing", "consistency"], boules: 9, mins: 12, diagram: "blocker",
+    why: "In a game the jack is often guarded. Lobbing over a boule or going round it wins points that a straight roll can't.",
+    setup: ["Put the jack at 7 m and a boule 1 m in front of it, right on your line.", "Round 1: lob over the blocker (la portée).", "Round 2: go round it, picking a line to one side.", "Round 3: play it your way."],
+    kit: ["4 boules (3 to throw, 1 as the blocker)", "A jack", "A tape measure"],
+    score: "Tap where each boule finished. If you hit the blocker, tap where your boule ended up.",
+    tip: "Decide your shot before you step into the circle. Changing your mind mid-swing is what sends boules astray.",
+    rounds: [...prR("point", [7], "blocker", 3, { tech: "portee" }), ...prR("point", [7], "blocker", 3, { tech: "round" }), ...prR("point", [7], "blocker", 3)] },
+  { id: "three-ways", group: "point", name: "Three ways in", line: "Roll, half-lob and high lob to the same jack.",
+    trains: ["versatility"], also: ["pointing", "consistency"], boules: 9, mins: 12, diagram: "ways",
+    why: "Different ground needs a different throw. Knowing which one you can trust helps you choose well on a terrain you don't know.",
+    setup: ["Put the jack at 7 m.", "Round 1: roll it (la roulette), landing early and letting it run.", "Round 2: half-lob (la demi-portée), landing about halfway.", "Round 3: high lob (la portée), landing close to the jack."],
+    kit: ["3 boules", "A jack", "A tape measure"],
+    score: "Tap where each boule finished. Your summary shows which throw worked best.",
+    tip: "Keep the same rhythm for all three. Only the height and the landing spot change.",
+    rounds: ["roulette", "demi", "portee"].flatMap(tech => prR("point", [7], "technique", 3, { tech })) },
+  { id: "front", group: "point", name: "Placing in front", line: "Stop your boule just short of the jack, as a block.",
+    trains: ["versatility"], also: ["consistency"], boules: 9, mins: 12, diagram: "front", ds: [6, 7, 8],
+    why: "A boule just in front of the jack (le devant de boule) is hard to get past and protects your point. Good teams place it on purpose.",
+    setup: ["Mark 6, 7 and 8 m from your circle.", "Put the jack on the 6 m mark. Aim to stop each boule 20 to 50 cm short of it, on your line.", "Play 3 boules at each distance."],
+    kit: ["3 boules", "A jack", "A tape measure", PR_MARKS],
+    score: "Tap where each boule finished. Inside the shaded zone scores 5, near it 3, anywhere else 0.",
+    tip: "Aim at the zone, not the jack: pick a landing spot a little shorter than usual.",
+    rounds: prR("front", [6, 7, 8], "front", 3) },
+  { id: "shoot-ladder", group: "shoot", name: "Shooting ladder", line: "Shoot a lone boule from 6 to 9 m.",
+    trains: ["shooting", "carreau"], also: ["range", "consistency"], boules: 12, mins: 15, diagram: "shoot", ds: [6, 7, 8, 9], out: "shoot",
+    why: "Shows how your shooting holds up as the distance grows, and how often a hit turns into a carreau.",
+    setup: ["Mark 6, 7, 8 and 9 m. Draw a small circle round each mark so you can put the target back in the same place.", "Put a boule on the 6 m mark and shoot it 3 times, putting it back after each shot.", "Move up one mark each round."],
+    kit: ["4 boules (3 to throw, 1 as the target)", "A tape measure", PR_MARKS],
+    score: "After each shot tap Carreau, Hit, Touched or Miss.",
+    tip: "Look at the target boule, not the ground, and keep your follow-through the same at every distance.",
+    rounds: prR("shoot", [6, 7, 8, 9], "lone", 3) },
+  { id: "precision-card", group: "shoot", name: "Precision card", line: "The 20-shot precision shooting card, as in competition.",
+    trains: ["shooting", "carreau", "versatility"], also: ["range", "consistency"], boules: 20, mins: 25, diagram: "card",
+    why: "The same 5 workshops used in precision shooting competitions, scored out of 100. A good all-round test of your shooting.",
+    setup: ["Set up each workshop in turn: 1 a lone boule, 2 a boule behind the jack, 3 a boule between two boules, 4 a boule behind an obstacle, 5 the jack.", "Shoot each workshop once from 6, 7, 8 and 9 m.", "The app tells you which workshop and distance is next."],
+    kit: ["6 boules (3 to throw, up to 3 to set up)", "A jack", "Something to use as the obstacle", "A tape measure", PR_MARKS],
+    score: "Score each shot 0, 1, 3 or 5, as on a precision shooting scorecard.",
+    tip: "Aim to hit the target directly (au fer), without touching the ground first.",
+    rounds: ["A1", "A2", "A3", "A4", "A5"].flatMap(sit => prR("shoot", [6, 7, 8, 9], sit, 1)) },
+  { id: "carreau-hunt", group: "shoot", name: "Carreau hunt", line: "Only a carreau counts. 12 shots at 7 m.",
+    trains: ["carreau"], also: ["shooting", "consistency"], boules: 12, mins: 15, diagram: "shoot", ds: [7], out: "shoot",
+    why: "A carreau leaves your boule where the target was, often taking the point. Practising for it sharpens the quality of your hits, not just how often you hit.",
+    setup: ["Put a boule at 7 m and draw a small circle round it.", "Shoot 12 times, putting the target back in its circle after each shot."],
+    kit: ["4 boules (3 to throw, 1 as the target)", "A tape measure", "Chalk"],
+    score: "Tap Carreau, Hit, Touched or Miss after each shot. Your summary counts the carreaux.",
+    tip: "A carreau comes from hitting the target full on (plein fer). A glancing hit sends your boule on.",
+    rounds: prR("shoot", [7, 7, 7, 7], "lone", 3) },
+  { id: "shoot-jack", group: "shoot", name: "Shoot the jack", line: "Hit the jack at 6, 7 and 8 m.",
+    trains: ["versatility"], also: ["consistency"], boules: 9, mins: 12, diagram: "jack", ds: [6, 7, 8], out: "jack",
+    why: "Shooting the jack away can save a mène when the other team is holding several points. It's a small target, so it needs its own practice.",
+    setup: ["Mark 6, 7 and 8 m and draw a small circle round each mark.", "Put the jack on the 6 m mark and shoot 3 times, putting it back after each shot.", "Move up one mark each round."],
+    kit: ["3 boules", "A jack", "A tape measure", "Chalk"],
+    score: "Tap Hit, Touched or Miss after each shot.",
+    tip: "Stay smooth. Forcing the shot at a small target only makes it harder.",
+    rounds: prR("shoot", [6, 7, 8], "jack", 3) },
+  { id: "sudden-death", group: "pressure", name: "Sudden death", line: "8 single boules. The app calls each one.",
+    trains: ["pressure"], also: [], boules: 8, mins: 12, diagram: "pressure", out: "shoot",
+    why: "In a game you don't get three tries at the same shot. One go, a different shot each time and a match situation make every boule feel like it matters.",
+    setup: ["Mark 6, 7, 8, 9 and 10 m from your circle.", "For each boule the app gives you the situation, what to play (point or shoot) and the distance.", "Set it up, take a breath and play it once."],
+    kit: ["4 boules (3 to throw, 1 as the target)", "A jack", "A tape measure", PR_MARKS],
+    score: "Pointing: tap where your boule finished. Shooting: tap Carreau, Hit, Touched or Miss.",
+    tip: "Use your normal routine for every boule. Pressure shows up as rushing, so take your time.",
+    rounds: [{ pressure: 8 }] },
+];
+
+const prSession = id => PR_SESSIONS.find(s => s.id === id) || null;
+const prBoules = s => s.rounds.reduce((a, r) => a + (r.pressure || r.n), 0);
+// the set-up diagrams: flat, top-down, the circle at the bottom left and the play running right; only distances as words
+function prDiagram(s) {
+  const W = 320, H = 140, gy = 96, X = d => 78 + (d - 5.5) * 46, num = t => `<text data-notr x="${t[0]}" y="${t[1]}" text-anchor="middle" class="pr-dg-t">${t[2]}</text>`;
+  const circle = `<circle cx="24" cy="${gy}" r="13" class="pr-dg-c"/>`, jack = (x, y = gy, f = "") => `<circle cx="${x}" cy="${y}" r="5" class="pr-dg-j${f}"/>`;
+  const boule = (x, y = gy, f = "") => `<circle cx="${x}" cy="${y}" r="8" class="pr-dg-b${f}"/>`, chalk = (x, y = gy) => `<circle cx="${x}" cy="${y}" r="13" class="pr-dg-k"/>`;
+  const ticks = ds => `<line x1="44" y1="${gy}" x2="${W - 8}" y2="${gy}" class="pr-dg-l"/>` + ds.map(d => `<line x1="${X(d)}" y1="${gy + 16}" x2="${X(d)}" y2="${gy + 24}" class="pr-dg-m"/>${num([X(d), gy + 38, d + " m"])}`).join("");
+  const ds = s.ds || [6, 7, 8, 9, 10], path = (d, c = "pr-dg-p") => `<path d="${d}" class="${c}"/>`;
+  let g = "";
+  if (s.diagram === "ladder") g = ticks(ds) + ds.map((d, i) => jack(X(d), gy, i ? " pr-dg-f" : "")).join("");
+  else if (s.diagram === "blocker") g = ticks([6, 7]) + boule(X(6)) + jack(X(7)) + path(`M38 ${gy - 4} Q ${(38 + X(7)) / 2} ${gy - 86} ${X(7) - 4} ${gy - 6}`) + path(`M38 ${gy + 2} C ${X(5.5)} ${gy + 4} ${X(6)} ${gy - 34} ${X(7) - 6} ${gy - 4}`);
+  else if (s.diagram === "ways") g = ticks([7]) + jack(X(7)) + path(`M38 ${gy} L ${X(7) - 7} ${gy}`) + path(`M38 ${gy - 3} Q ${X(5.5)} ${gy - 52} ${X(6.3)} ${gy - 2}`) + path(`M38 ${gy - 5} Q ${X(6.2)} ${gy - 130} ${X(6.85)} ${gy - 3}`);
+  else if (s.diagram === "front") g = ticks(ds) + `<rect x="${X(ds[0]) - 26}" y="${gy - 11}" width="16" height="22" rx="3" class="pr-dg-z"/>` + jack(X(ds[0])) + ds.slice(1).map(d => jack(X(d), gy, " pr-dg-f")).join("");
+  else if (s.diagram === "shoot") g = ticks(ds) + chalk(X(ds[0])) + boule(X(ds[0])) + ds.slice(1).map(d => boule(X(d), gy, " pr-dg-f")).join("");
+  else if (s.diagram === "jack") g = ticks(ds) + chalk(X(ds[0])) + jack(X(ds[0])) + ds.slice(1).map(d => jack(X(d), gy, " pr-dg-f")).join("");
+  else if (s.diagram === "pressure") g = ticks([6, 7, 8, 9, 10]) + `<text x="${X(8)}" y="${gy - 18}" text-anchor="middle" class="pr-dg-q" aria-hidden="true">?</text>`;
+  else if (s.diagram === "the30") g = ticks([6, 7, 8, 9, 10]) + jack(X(6)) + chalk(X(9)) + boule(X(9)) + `<text data-notr x="${W - 10}" y="22" text-anchor="end" class="pr-dg-t pr-dg-r">${esc(trAs("10 rounds (practice)", "10 rounds"))}</text>`;
+  else if (s.diagram === "card") { // the five workshops of the precision card, a small panel each
+    const pw = 56, sets = [b => boule(b, 70), b => jack(b - 6, 74) + boule(b + 7, 66), b => boule(b - 16, 70, " pr-dg-o") + boule(b, 70) + boule(b + 16, 70, " pr-dg-o"),
+      b => `<rect x="${b - 18}" y="76" width="18" height="10" rx="2" class="pr-dg-x"/>` + boule(b + 8, 66), b => jack(b, 70)];
+    g = sets.map((f, i) => { const x0 = 6 + i * (pw + 6), c = x0 + pw / 2; return `<rect x="${x0}" y="26" width="${pw}" height="86" rx="8" class="pr-dg-pn"/>${num([c, 46, i + 1])}${f(c)}`; }).join("");
+    return `<svg class="pr-dg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Set-up for ${esc(s.name)}">${g}</svg>`;
+  }
+  return `<svg class="pr-dg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Set-up for ${esc(s.name)}">${circle}${g}</svg>`;
+}
+const prChips = (keys, cls) => keys.map(k => `<span class="pill ${cls}" data-notr>${esc(prWord(PR_AREAS[k]))}</span>`).join("");
+const prMeta = s => `<span class="pr-meta">${s.boules} boules · about ${s.mins} min</span>`;
+function prLibraryHtml() {
+  return `<p class="pr-lead">Pick a session. Each one shows what it trains, how to set it up and how to score it.</p>
+    ${PR_GROUPS.map(([g, label]) => `<section class="stack pr-group" style="gap:10px"><h3 class="pr-gh" data-notr>${esc(prWord(label))}</h3>
+      ${PR_SESSIONS.filter(s => s.group === g).map(s => `<a class="panel pr-card" href="#practice.${s.id}" data-pr="${s.id}"><span class="pr-card-b">
+        <b class="pr-card-n">${esc(s.name)}</b><span class="pr-card-l">${esc(s.line)}</span>
+        <span class="pr-chips">${prChips(s.trains, "pr-chip")}</span>${prMeta(s)}</span><span class="pr-go" aria-hidden="true">›</span></a>`).join("")}</section>`).join("")}`;
+}
+function prDetailHtml(s) {
+  const out = s.out === "shoot" ? PR_SHOOT_OUT : s.out === "jack" ? PR_JACK_OUT : null;
+  return `<div class="stack pr-guide" id="pr-guide" data-pr="${s.id}" style="gap:18px">
+    <div><a class="btn sm ghost" href="#practice">‹ All sessions</a></div>
+    <div class="stack" style="gap:4px"><h2 class="pr-gn">${esc(s.name)}</h2><p class="pr-lead">${esc(s.line)}</p></div>
+    <section class="stack pr-sec"><h3>What it trains</h3><div class="pr-chips">${prChips(s.trains, "pr-chip")}</div>
+      ${s.also.length ? `<div class="pr-also"><span>Also counts towards:</span> <span class="pr-chips">${prChips(s.also, "pr-chip-also")}</span></div>` : ""}</section>
+    <section class="stack pr-sec"><h3>Why it matters</h3><p>${esc(s.why)}</p></section>
+    <section class="stack pr-sec"><h3>Set-up</h3>${prDiagram(s)}<ol class="pr-steps">${s.setup.map(x => `<li>${esc(x)}</li>`).join("")}</ol></section>
+    <section class="stack pr-sec"><h3>You'll need</h3><ul class="pr-kit">${s.kit.map(x => `<li>${esc(x)}</li>`).join("")}</ul></section>
+    <section class="stack pr-sec"><h3>How to score</h3><p>${esc(s.score)}</p>
+      ${out ? `<ul class="pr-out">${out.map(([a, b]) => `<li><b>${esc(a)}</b>: ${esc(b)}</li>`).join("")}</ul>` : ""}</section>
+    <section class="stack pr-sec pr-tip"><h3>Tip</h3><p>${esc(s.tip)}</p></section>
+    <p class="pr-foot">${prMeta(s)}</p>
+  </div>`;
+}
 function renderPracticePage() {
+  const sc = S.liveRoute?.sc || null; if (S.prSc !== sc) { S.prSc = sc; setTimeout(() => scrollTo(0, 0)); } // a guide opens at its top
   const back = T() ? `<button type="button" class="btn sm ghost" data-tab="${esc(S.tab || "draw")}">‹ Back</button>` : `<a class="btn sm ghost" href="#">‹ Back</a>`;
   return `<div class="hof-page pr-page stack" style="max-width:560px">
     <div class="spread hof-hero"><div class="stack" style="gap:4px"><h2>My game</h2>
@@ -6222,7 +6384,7 @@ function parseLiveHash(h) {
   // the Season Calendar, one listing on it, or an event's organiser link (#calendar.<id>.org.<code>)
   if (p[0] === "calendar") return { view: "cal", cid: p[1] || null, code: p[2] === "org" && p[1] ? p[3] || null : null }; // i18n-ok
   if (p[0] === "petanque-england" && p.length === 1) return { view: "pe" }; // Petanque England's calendar (a copy of theirs)
-  if (p[0] === "practice" && p.length === 1) return { view: "practice" }; // My game: a player's own profile (my-game-page)
+  if (p[0] === "practice" && p.length <= 2) return { view: "practice", sc: p[1] || null }; // My game: a player's own profile (my-game-page), or a session's guide (practice-library)
   if (p[0] === "streams" && p.length === 1) return { view: "streams" };
   if (p[0] === "s" && p[1]) return Object.assign({ sid: p[1], view: p[2] === "stream" || p[2] === "desk" ? p[2] : "setup", code: p[2] === "desk" ? p[3] || null : null }, opts);
   if (p.length < 3 || !["stream", "desk"].includes(p[1]) || !p[0] || !p[2]) return null;
@@ -8676,6 +8838,6 @@ render();
 boot();
 /* @@BOOT-END */
 // expose internals for testing in local mode only
-if (!window.claude || window.__testHook) window.__carreau = { S, tr, pickScores, trAs, koEntrants, getPlan, applyCompTheme, liveCols, contrastOf, matchContext, assignCourts, parseLiveHash, applyLiveHash, liveOf, liveCtx, newStream, liveStats, sideBoules, genSnake, render, overrideAllowed, shootRanking, shotTotal, archiveCompetition, hofResult, hofEntry, hofSig, hofDefaultCountry, hofCountryName, hofPage, startWatching, watchMatches, renderSoon, applyProposals, toast, esc, clone, startKnockouts, savePlan, getPlan, drawSwissRound, drawMeleeRound, genRoundRobin, drawPools, createBracket, consolanteEntrants, recordResult, addDraw, MS, T, pisteRuns, ownSwissRound, ownBracket, ownLines, ownTeams, ownFind, saveShootTotal, drawShootQualifying, saveT, activeIds, entName, sysOf, calQueue, calEntState, calPlacesLine, csvText, calIcs, calMapsUrl };
+if (!window.claude || window.__testHook) window.__carreau = { S, tr, PRACTICE: PR_SESSIONS, prBoules, pickScores, trAs, koEntrants, getPlan, applyCompTheme, liveCols, contrastOf, matchContext, assignCourts, parseLiveHash, applyLiveHash, liveOf, liveCtx, newStream, liveStats, sideBoules, genSnake, render, overrideAllowed, shootRanking, shotTotal, archiveCompetition, hofResult, hofEntry, hofSig, hofDefaultCountry, hofCountryName, hofPage, startWatching, watchMatches, renderSoon, applyProposals, toast, esc, clone, startKnockouts, savePlan, getPlan, drawSwissRound, drawMeleeRound, genRoundRobin, drawPools, createBracket, consolanteEntrants, recordResult, addDraw, MS, T, pisteRuns, ownSwissRound, ownBracket, ownLines, ownTeams, ownFind, saveShootTotal, drawShootQualifying, saveT, activeIds, entName, sysOf, calQueue, calEntState, calPlacesLine, csvText, calIcs, calMapsUrl };
 })();
 </script>
