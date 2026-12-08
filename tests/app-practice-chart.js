@@ -52,6 +52,11 @@ const { chromium } = require('playwright');
       L.push(`shooting counts shotway: ${sa('shooting')} | carreau counts shotway: ${sa('carreau')} | versatility set-ups include shotway: ${sa('versatility')}`); }
     const mj = [mk('moving-jack', 0, [['point', 9, 'open', rep(5, 9)]])];
     L.push(`moving jack 9 m boules: in Range ${area(mj, 'range').n === 9} | in Pointing ${area(mj, 'pointing').n > 0}`);
+    // jack on the mark (practice-jack-mark): its throws count in no area
+    { const jm = [mk('jack-mark', 0, [...[6, 7, 8, 9, 10, 6, 7, 8, 9, 10].map(d => ['throw', d, 'mark', [5, 3, 1]])])];
+      L.push(`throw boules counted: ${C.prAreas(jm, Date.now()).reduce((a, x) => a + x.n, 0)}`);
+      const ids = new Set(); for (const low of ['pointing', 'shooting', 'range', 'versatility', 'carreau', 'consistency', 'pressure']) { const now = C.prAreas([], Date.now()).map(a => ({ ...a, value: a.key === low ? 10 : 90 })); ids.add(C.prNextUp([mk('the30', 1, [])], now).id); }
+      L.push(`next up never jack-mark: ${!ids.has('jack-mark') && Object.values(C.PR_AREA_INFO).every(i => !i.work.includes('jack-mark'))}`); }
     // the Game-like group (practice-game-like): plain open pointing and lone shooting, so they count as they are
     L.push(`up-down 9 and 10 m boules: in Range ${area([mk('up-down', 0, [['point', 9, 'open', rep(5, 6)], ['point', 10, 'open', rep(3, 3)]])], 'range').n === 9} | point-shoot shots: in Shooting ${area([mk('point-shoot', 0, [['shoot', 7, 'lone', rep(5, 12)]])], 'shooting').n === 12}`);
     { const d = document.createElement('div'); d.innerHTML = C.prAreaDetail('pointing', { value: 50, need: 0 }, null); L.push(`to work on it Pointing: ${[...d.querySelectorAll('a.btn')].map(e => e.textContent.trim()).join(',')}`); }
@@ -100,6 +105,8 @@ const { chromium } = require('playwright');
     const many = Array.from({ length: 13 }, (_, i) => mk('point-ladder', i, [['point', 6, 'open', rep(3, 15)]]));
     await show(many); const r1 = qa('.pr-rec').length; q('[data-act="pr-more"]').click(); await new Promise(r => setTimeout(r, 120));
     L.push(`recent: rows ${r1} | show more ${qa('.pr-rec').length}`);
+    await show([Object.assign(mk('jack-mark', 0, [['throw', 8, 'mark', [5, 3, 1]]]), { total: 96, max: 150 })]);
+    L.push(`recent: ${txt(q('.pr-rec .pr-rec-n'))} | ${txt(q('.pr-rec .pr-rec-t'))}`); await show(many);
     L.push(`phone 390: no sideways scroll ${document.documentElement.scrollWidth <= innerWidth} | rows 44px ${qa('.pr-area-row, .pr-rec, .pr-lg, #pr-linked .btn').every(e => e.getBoundingClientRect().height >= 44)}`);
     const sid = many[0].id; q(`.pr-rec[href="#practice.s.${sid}"]`).click(); await new Promise(r => setTimeout(r, 250));
     const ro = !!q('#pr-sum') && !q('#pr-status') && !q('[data-act="pr-again"]');
