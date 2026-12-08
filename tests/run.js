@@ -737,7 +737,7 @@ const SUITES = {
       /^event opens on: Pick the Winner$/m, /^event header hides: picker, new, calendar, hall of fame, organiser key$/m, /^event header keeps: true true true \| logo \/$/m,
       /^event browser title: Pick the Winner · World Championships 2026 · SN Pétanque$/m,
       /^triples tab: Draw & results shown, read-only$/m, /^triples standings: Standings \| table true$/m,
-      /^nations tab switches competition: tefa7z63 \| games listened to true \| address \/worlds2026\/#nations$/m, /^event nations tab: The Nations Cup starts after Sunday's five Triples rounds\. Its teams and draw appear here then\.$/m, /^event nations tab no "Registration": true$/m, /^go to main: \/$/m,
+      /^nations tab switches competition: tefa7z63 \| games listened to true \| address \/worlds2026\/#nations$/m, /^event nations tab: The Nations Cup starts after Sunday's five Triples rounds\. Its teams and draw appear here then\.$/m, /^event nations tab no "Registration": true$/m, /^go to main: \/$/m, /^start button padding: left true \| right true \| text inside true \| height true$/m,
       /^start a competition: quick setup step 1 of 4 \(normal mode\)$/m, /^event private link: \/worlds2026#…$/m, /^390 px, 5 tabs: no sideways scroll$/m, /^picks tab has no board: true \| See the leaderboard -> board tab: true$/m,
       /^leaderboard tab: table with Place Name Right Diff: true \| you true$/m, /^visitor on board tab, Delete player: false$/m,
       /^private link still opens Picks as the player: true$/m, /^#leaderboard opens board: true$/m, /^tap Triples -> hash #triples: true$/m,
