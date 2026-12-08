@@ -7,7 +7,7 @@
   - scripts/build.py: a page at `dist/practice/index.html` with its own link preview (like the event pages)
   - public/practice-share.png (new, 1200 × 630) and the script that makes it, in tools/
   - tests/app-practice-landing.js (new), tests/run.js; tests/web-my-game.js only if its "entry screen" lines need the new layout
-- **Depends on:** specs/practice-chart.md merged first (reuses its radar drawing, the areas list and the area texts)
+- **Depends on:** specs/practice-chart.md and specs/practice-chart-confidence.md merged first (reuses the radar drawing, the areas list, the area texts and the rough/solid stages; the sample player's areas are all solid)
 
 ## Why
 
@@ -81,6 +81,7 @@ Phone first: one column, 390 px with no sideways scroll, controls 44 px or more,
 - **Does it work without signal?** Yes. Sessions save on your phone and upload when you're back online.
 - **Who can see my chart?** Only you, on the phones where you've entered your code.
 - **What do I need?** Your boules, a jack, a tape measure and something to mark the distances. Each session lists exactly what it needs.
+- **How long until my chart is accurate?** One The 30 gives you a first sketch of every area. After about three hours of practice, most areas are solid. Pressure takes longest, because it needs lots of one-chance boules.
 
 ### Link preview
 
@@ -121,6 +122,7 @@ Reuse the area texts, the session texts and the code-box texts that already exis
 **tests/app-practice-landing.js** (from disk), with fake website layers for each case (not linked and on; not linked and off; linked):
 
 - `landing: sections Practise with purpose.,How it works,Your player chart,How you improve,The sessions,Get started,Questions`
+- `questions: 6 | How long until my chart is accurate? true`
 - `sample chart: now true | 4 weeks ago true | levels 60,70,85 | note Example data, not a real player.`
 - `sample legend: Now,4 weeks ago,Top club player,Regional champion,National champion | hide national: outline false`
 - `sample areas: rows 8 | Pointing 72 | change +8 | Pressure change −4`
