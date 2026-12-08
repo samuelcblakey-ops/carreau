@@ -3852,11 +3852,11 @@ function hofInput(el) {
 }
 function hofEntry(t, md, prev) {
   const r = hofResult(t); const parts = r.parts.filter(p => p.done && md.parts[p.id]).map(p => ({ id: p.id, name: p.name, winner: p.winner, runnerUp: p.runnerUp || null }));
-  const now = Date.now(); const who = S.hofWho ? S.hofWho() : { byUid: "", byCode: "" };
+  const now = Date.now(); const who = S.hofWho ? S.hofWho() : { byUid: "", byOrg: "" };
   const e = { tid: t.id, name: String(t.name || "").slice(0, 120), date: t.date || "", venue: String(t.venue || "").slice(0, 120), entry: t.entry || "teams", fmt: t.format || "", system: sysOf(t),
     level: prev?.levelSetBy === "admin" && !hofIsAdmin() ? prev.level : md.level, country: prev?.countrySetBy === "admin" ? prev.country : md.country,
     region: String(md.region || "").trim().slice(0, 60), note: String(md.note || "").trim().slice(0, 280), parts, sig: hofSig(parts), lang: I18N.lang,
-    publishedAt: prev?.publishedAt || now, updatedAt: now, byUid: prev ? prev.byUid || "" : who.byUid || "", byCode: prev ? prev.byCode || "" : who.byCode || "", hidden: prev ? !!prev.hidden : false };
+    publishedAt: prev?.publishedAt || now, updatedAt: now, byUid: prev ? prev.byUid || "" : who.byUid || "", byCode: prev ? prev.byCode || "" : "", byOrg: prev ? prev.byOrg || "" : who.byOrg || "", hidden: prev ? !!prev.hidden : false };
   // what only the site admin sets is carried over unchanged
   ["hiddenAt", "levelSetBy", "countrySetBy"].forEach(k => { if (prev && prev[k] !== undefined) e[k] = prev[k]; });
   if (e.level === "international" && hofIsAdmin()) e.levelSetBy = "admin"; // locked for the organiser, as the admin's other level settings are
@@ -4132,12 +4132,12 @@ function calInput(el) {
 }
 // the listing as saved: what only the admin sets (hidden, hiddenAt) and who first listed it are carried over unchanged
 function calEntry(t, md, prev) {
-  const now = Date.now(); const who = S.hofWho ? S.hofWho() : { byUid: "", byCode: "" }; const s = (v, n) => String(v || "").trim().slice(0, n);
+  const now = Date.now(); const who = S.hofWho ? S.hofWho() : { byUid: "", byOrg: "" }; const s = (v, n) => String(v || "").trim().slice(0, n);
   const time = v => /^\d{2}:\d{2}$/.test(v || "") ? v : "";
   const L = { kind: "comp", tid: t.id, name: calName(t), date: md.date, checkin: time(md.checkin), start: time(md.start), venue: s(md.venue, 120), address: s(md.address, 200),
     country: md.country, region: s(md.region, 60), level: HOF_LEVELS.includes(md.level) ? md.level : "open", fmt: calFmtKey(t), system: sysOf(t),
     who: CAL_WHO.map(x => x[0]).filter(k => md.who.includes(k)), fee: s(md.fee, 60), prizes: s(md.prizes, 120), howTo: s(md.howTo, 300), contact: s(md.contact, 120), note: s(md.note, 300),
-    ...calStFields(md), lang: I18N.lang, byUid: prev ? prev.byUid || "" : who.byUid || "", byCode: prev ? prev.byCode || "" : who.byCode || "",
+    ...calStFields(md), lang: I18N.lang, byUid: prev ? prev.byUid || "" : who.byUid || "", byCode: prev ? prev.byCode || "" : "", byOrg: prev ? prev.byOrg || "" : who.byOrg || "",
     createdAt: prev?.createdAt || now, updatedAt: now, hidden: prev ? !!prev.hidden : false, gone: false, ...calEntFields(md, prev, calFmtKey(t)) };
   if (prev && prev.hiddenAt !== undefined) L.hiddenAt = prev.hiddenAt;
   return L;
@@ -4535,15 +4535,15 @@ function calEvOpen(e) {
     fee: v("fee"), prizes: v("prizes"), howTo: v("howTo"), contact: v("contact"), note: v("note"), err: "", busy: false, ...calEntMd(e), ...calStMd(e) };
   renderModal();
 }
-// the listing as saved: who added it (ownerUid, orgCode, byUid, byCode, createdAt) and what only the admin sets are carried over
+// the listing as saved: who added it (ownerUid, orgId, byUid, byOrg, createdAt; orgCode and byCode are old fields, kept '') and what only the admin sets are carried over
 function calEvEntry(md, prev, id) {
-  const now = Date.now(), who = S.hofWho ? S.hofWho() : { byUid: "", byCode: "" }, s = (v, n) => String(v || "").trim().slice(0, n);
+  const now = Date.now(), who = S.hofWho ? S.hofWho() : { byUid: "", byOrg: "" }, s = (v, n) => String(v || "").trim().slice(0, n);
   const time = v => /^\d{2}:\d{2}$/.test(v || "") ? v : "";
   const L = { kind: "event", id, name: s(md.name, 120), date: md.date, checkin: time(md.checkin), start: time(md.start), venue: s(md.venue, 120), address: s(md.address, 200),
     country: md.country, region: s(md.region, 60), level: HOF_LEVELS.includes(md.level) ? md.level : "open", fmt: md.fmt, formatNote: s(md.formatNote, 80),
     who: CAL_WHO.map(x => x[0]).filter(k => md.who.includes(k)), fee: s(md.fee, 60), prizes: s(md.prizes, 120), howTo: s(md.howTo, 300), contact: s(md.contact, 120), note: s(md.note, 300),
-    ...calStFields(md), lang: I18N.lang, ownerUid: prev ? prev.ownerUid || "" : S.me?.() || "", orgCode: prev ? prev.orgCode || "" : who.byCode || "",
-    byUid: prev ? prev.byUid || "" : who.byUid || "", byCode: prev ? prev.byCode || "" : who.byCode || "", createdAt: prev?.createdAt || now, updatedAt: now, hidden: prev ? !!prev.hidden : false, ...calEntFields(md, prev, md.fmt) };
+    ...calStFields(md), lang: I18N.lang, ownerUid: prev ? prev.ownerUid || "" : S.me?.() || "", orgCode: prev ? prev.orgCode || "" : "", orgId: prev ? prev.orgId || "" : who.byOrg || "",
+    byUid: prev ? prev.byUid || "" : who.byUid || "", byCode: prev ? prev.byCode || "" : "", byOrg: prev ? prev.byOrg || "" : who.byOrg || "", createdAt: prev?.createdAt || now, updatedAt: now, hidden: prev ? !!prev.hidden : false, ...calEntFields(md, prev, md.fmt) };
   if (prev && prev.hiddenAt !== undefined) L.hiddenAt = prev.hiddenAt;
   return L;
 }

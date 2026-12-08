@@ -47,15 +47,33 @@ const { chromium } = require('playwright');
   log('logged in:', (await text(O, 'main .panel')).slice(0, 60), '| org', JSON.stringify(await O.evaluate(() => window.__testOrg())));
   await O.click('[data-act="org-new"]'); await w(2500);
   const tid = await O.evaluate(() => location.hash.slice(1));
-  log('organiser created:', await O.evaluate(id => window.__carreau.S.tournaments[id]?.orgCode, tid) === code, '| on registration', await O.evaluate(() => !!document.querySelector('[data-tab="entries"][aria-current="true"]')));
+  // orgcode-private: the competition carries the code's id (orgId), never the code
+  const codeId = (await AD.evaluate(c => window.__testRaw.get('orgcodes/' + c), code))?.id || '';
+  log('code id made by the admin:', /^o[a-z0-9]{12}$/.test(codeId));
+  log('organiser created:', await O.evaluate(id => window.__carreau.S.tournaments[id]?.orgId, tid) === codeId, '| on registration', await O.evaluate(() => !!document.querySelector('[data-tab="entries"][aria-current="true"]')));
   await O.evaluate(async id => { const S = window.__carreau.S; const t = JSON.parse(JSON.stringify(S.tournaments[id])); t.name = 'Spring Triples'; await S.store.setTournament(t); }, tid); await w(800);
+  const pub = await V.evaluate(id => window.__testRaw.get('tournaments/' + id), tid);
+  log('public doc: orgCode absent', !!pub && !('orgCode' in pub), '| orgId is the code\'s id', pub?.orgId === codeId, '| orgId isn\'t the code', pub?.orgId !== code);
+  // what a stranger reads can't be used to log in, and the old field or someone else's id can't be put on a new competition
+  log('log in with the id:', await V.evaluate(async id => { try { await window.__testRaw.set('organisers/' + window.__testUid(), { code: id, at: Date.now() }); return 'WROTE'; } catch (e) { return 'blocked ' + e.code; } }, pub?.orgId || 'none'));
+  const tryNew = (p, extra) => p.evaluate(async extra => { const S = window.__carreau.S; const id = 'tz' + Math.random().toString(36).slice(2, 10);
+    try { await window.__testRaw.set('tournaments/' + id, Object.assign({ id, name: 'x', ownerUid: window.__testUid(), archived: false, listed: false, featured: false }, extra)); return 'WROTE'; } catch (e) { return 'blocked ' + e.code; } }, extra);
+  log('create with the raw code:', await tryNew(O, { orgCode: code, orgId: codeId }));
+  log('create with another code\'s id:', await tryNew(O, { orgId: 'oaaaaaaaaaaaa' }));
+  // Hall of Fame: the organiser's entry carries the id too (hofWho), and a raw code is refused
+  const hof = extra => O.evaluate(async ({ id, extra }) => { try { await window.__testRaw.set('hallOfFame/' + id, Object.assign({ tid: id, name: 'Spring Triples', level: 'open', country: 'GB-ENG',
+    parts: [{ id: 'ko-A', name: 'Main knockout', winner: { name: 'A', players: [] }, runnerUp: { name: 'B', players: [] } }], hidden: false, byUid: window.__testUid(), byCode: '', byOrg: '', publishedAt: Date.now(), updatedAt: Date.now() }, extra)); return 'WROTE'; } catch (e) { return 'blocked ' + e.code; } }, { id: tid, extra });
+  const who = await O.evaluate(() => window.__carreau.S.hofWho());
+  log('hall of fame byOrg:', who.byOrg === codeId && !('byCode' in who), '| with the raw code', await hof({ byCode: code }), '| with the id', await hof({ byOrg: codeId }));
+  await AD.goto(W + '#admin'); await w(2500);
+  log('admin count:', /Bristol PC · created .* · 1 competitions/.test(await text(AD, '#adm-org')));
 
   // the same code on a second device sees and runs it
   const O2 = await mk('organiser 2'); await O2.goto(W + '#login'); await w(3000); await O2.fill('#org-code', code.toLowerCase()); await O2.click('[data-act="org-login"]'); await w(2500);
   log('second device: lists it', (await text(O2, 'main')).includes('Spring Triples'));
   await O2.goto(W + '#' + tid); await w(2500);
   log('second device edit:', await O2.evaluate(async () => { const S = window.__carreau.S; const t = JSON.parse(JSON.stringify(S.tournaments[S.tid])); t.venue = 'Clifton'; try { await S.store.setTournament(t); return 'ok'; } catch (e) { return 'blocked ' + e.code; } }));
-  log('organiser cannot move it to another code:', await O2.evaluate(async () => { const S = window.__carreau.S; const t = JSON.parse(JSON.stringify(S.tournaments[S.tid])); t.orgCode = 'OLDCODE1'; try { await S.store.setTournament(t); return 'WROTE'; } catch (e) { return 'blocked ' + e.code; } }));
+  log('organiser cannot move it to another code:', await O2.evaluate(async () => { const S = window.__carreau.S; const t = JSON.parse(JSON.stringify(S.tournaments[S.tid])); t.orgId = 'oaaaaaaaaaaaa'; try { await S.store.setTournament(t); return 'WROTE'; } catch (e) { return 'blocked ' + e.code; } }));
 
   // visitor: can follow it, can't change it
   await V.goto(W + '#' + tid); await w(2500);
@@ -71,5 +89,6 @@ const { chromium } = require('playwright');
   // switch it off again: back to open testing for everyone
   await AD.goto(W + '#admin'); await w(2500); await AD.click('[data-act="organiser-login"]'); await w(2000);
   await V.goto(W); await w(3000); log('off again: visitor new button', await newBtn(V));
+  log('stranger stamps someone\'s orgId:', await tryNew(V, { orgId: codeId }));
   log('errs', errs); await b.close();
 })();
