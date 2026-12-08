@@ -780,12 +780,13 @@ const msOf = v => v == null ? 0 : typeof v === "number" ? v : v.toMillis ? v.toM
 function watchOrg() {
   unsubOrg?.(); unsubOrg = null; if (!FB || !AUTH.user) return;
   unsubOrg = onSnapshot(doc(FB.db, "organisers", AUTH.user.uid), d => {
+    ORG.seen = true; // this device's login is known (the login link waits for it)
     const code = d.exists() ? d.data().code : null;
     if (code !== ORG.code) { ORG.code = code; ORG.info = null; unsubOrgCode?.(); unsubOrgCode = null;
       if (code) unsubOrgCode = onSnapshot(doc(FB.db, "orgcodes", code), c => { ORG.info = c.exists() ? { label: c.data().label || "", expiresAt: msOf(c.data().expiresAt), revoked: !!c.data().revoked, id: c.data().id || "" } : { label: "", expiresAt: 0, revoked: true, id: "" }; startWatching(); render(); }, () => { ORG.info = null; render(); });
       startWatching(); }
     render();
-  }, () => {});
+  }, () => { ORG.seen = true; });
 }
 async function orgLogin(raw) {
   const code = String(raw || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
@@ -1493,6 +1494,15 @@ function startNew() {
   if (S.canCreate()) { render(); document.querySelector('#tsel [data-act="new-t"]')?.click(); }
   else { S.overlayView = loginMode() ? loginView : null; render(); }
 }
+// the login link (#login.<code>) logs in by itself once the site settings and this device's own login are known
+// (login-link-logs-in): checked straight away, organiser login still looked off, so the link only filled the code in
+function loginWithLink(code, tries = 0) {
+  const c = String(code || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+  if (!c || S.overlayView !== loginView) return; // the visitor has moved on
+  if (!SITE.loaded || !AUTH.user || !ORG.seen || (ORG.code && !ORG.info)) { if (tries < 150) setTimeout(() => loginWithLink(code, tries + 1), 100); return; }
+  if (!loginMode() || orgActive() || ORG.code === c || ORG.busy) return; // already logged in (this code or another) or nothing to log in to
+  orgLogin(c);
+}
 async function handleHash() {
   // an event page (event-page) reads only a Pick the Winner private link (#<competition>.pk-<pid>-<key>): it opens the
   // event's Pick the Winner tab as that player, and the address goes back to the event's own
@@ -1527,7 +1537,7 @@ async function handleHash() {
   const { tid, code } = readHash();
   if (tid === "admin") { CLEAN.ran = false; CLEAN.cal = null; S.overlayView = adminView; render(); autoCleanup(); return; }
   if (tid === "guides") { S.overlayView = guidesView; render(); return; }
-  if (tid === "login") { if (code) { ORG.prefill = code; history.replaceState(null, "", "#login"); if (AUTH.user && loginMode() && !orgActive()) await orgLogin(code); } S.overlayView = loginView; render(); return; }
+  if (tid === "login") { S.overlayView = loginView; if (code) { ORG.prefill = code; history.replaceState(null, "", "#login"); loginWithLink(code); } render(); return; }
   if (!tid) { render(); return; }
   S.home = false;
   if (tid !== S.tid) { S.tid = tid; S.matches = {}; restart(); }
