@@ -19,7 +19,7 @@ const { chromium } = require('playwright'); const fs = require('fs'), path = req
 
   // a player's phone
   const D = await mk('player', 390); await D.goto(W + '#practice'); await w(3500);
-  log('switched off:', await text(D, '#pr-box'), '| form', await has(D, '#pr-code'));
+  log('switched off:', await text(D, '#pr-off'), '| form', await has(D, '#pr-code'), '| landing', await has(D, '#pr-landing'));
   await AD.click('[data-act="pc-switch"]'); await w(2000);
   log('entry screen:', await has(D, '#pr-entry'), '| box 16px', await D.$eval('#pr-code', e => getComputedStyle(e).fontSize === '16px'));
   await D.click('[data-act="pr-link"]'); await w(500); log('empty:', await text(D, '#pr-err'));
