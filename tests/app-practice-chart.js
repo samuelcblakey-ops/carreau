@@ -44,6 +44,12 @@ const { chromium } = require('playwright');
     L.push(`consistency: 13 of 15 → ${area([mk('x', 0, [['point', 6, 'open', [...rep(1, 13), 0, 0]]])], 'consistency').value}`);
     const pr = area([mk('x', 0, [['point', 7, 'open', rep(1, 3)], ['point', 7, 'open', rep(5, 6), true], ['shoot', 9, 'lone', [5], true]])], 'pressure');
     L.push(`pressure: capped ${pr.value} | skipped without baseline ${pr.n === 6}`);
+    // the new pointing set-ups (practice-pointing-more)
+    const pa = sit => area([mk('x', 0, [['point', 7, sit, rep(5, 15)]])], 'pointing').n, va = (k, sit) => area([mk('x', 0, [[k, 7, sit, rep(5, 9)]])], 'versatility').n > 0;
+    L.push(`pointing counts beat: ${pa('beat') === 15} | pointing counts promote: ${pa('promote') > 0} | versatility set-ups include ${[['point', 'beat'], ['behind', 'behind'], ['point', 'promote']].filter(([k, x]) => va(k, x)).map(x => x[1]).join(',')}`);
+    const mj = [mk('moving-jack', 0, [['point', 9, 'open', rep(5, 9)]])];
+    L.push(`moving jack 9 m boules: in Range ${area(mj, 'range').n === 9} | in Pointing ${area(mj, 'pointing').n > 0}`);
+    { const d = document.createElement('div'); d.innerHTML = C.prAreaDetail('versatility', { value: 50, need: 0 }, null); L.push(`to work on it Versatility: ${[...d.querySelectorAll('a.btn')].map(e => e.textContent.trim()).join(',')}`); }
     return L; });
   // a half-faded chart, then an area that's faded
   await step(async () => { const q = s => document.querySelector(s), qa = s => [...document.querySelectorAll(s)], txt = e => e ? e.textContent.replace(/\s+/g, ' ').trim() : null, L = [];

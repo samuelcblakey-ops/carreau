@@ -10,6 +10,7 @@ const { chromium } = require('playwright');
   const out = await p.evaluate(async () => { const C = window.__carreau, S = C.S, w = ms => new Promise(r => setTimeout(r, ms)), q = s => document.querySelector(s), qa = s => [...document.querySelectorAll(s)]; const L = [];
     const txt = e => e ? e.textContent.replace(/\s+/g, ' ').trim() : null; try {
     location.hash = '#practice'; await w(250);
+    L.push(`pointing group: ${qa('.pr-group')[1].querySelectorAll('.pr-card-n').length && [...qa('.pr-group')[1].querySelectorAll('.pr-card-n')].map(txt).join(',')}`);
     L.push(`hub: groups ${qa('.pr-gh').map(txt).join(',')} | cards ${qa('.pr-card').length}`, `hub cards match the data: ${qa('.pr-card').length === C.PRACTICE.length}`);
     const c = q('.pr-card[data-pr="the30"]'); L.push(`card the30: ${txt(c.querySelector('.pr-card-n'))} | chips ${c.querySelectorAll('.pr-chip').length} | meta ${txt(c.querySelector('.pr-meta'))}`);
     { const pl = q('.pr-card[data-pr="point-ladder"]'); L.push(`card point-ladder: meta ${txt(pl.querySelector('.pr-meta'))}`); }
