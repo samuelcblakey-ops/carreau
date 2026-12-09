@@ -31,6 +31,9 @@ const { chromium } = require('playwright'); const fs = require('fs'), path = req
   log('unlinked device saves:', await put(D2, pid, 'sX2'));
   log('extra field:', await put(D, pid, 'sX3', { note: 'hi' }));
   log('total over max:', await put(D, pid, 'sX4', { total: 20 }));
+  // how the ground played (practice-ground): easy, medium or hard; anything else refused; none (an older client) still saves
+  { const r = x => x === 'true' ? 'saved' : x === 'blocked permission-denied' ? 'denied' : x;
+    log(`ground hard: ${r(await put(D, pid, 'sG1', { ground: 'hard', surface: '' }))} | ground swamp: ${r(await put(D, pid, 'sG2', { ground: 'swamp', surface: '' }))} | no ground: ${r(await put(D, pid, 'sG3', { surface: '' }))}`); }
   log('edit a saved session:', await D.evaluate(a => window.__try(() => window.__testRaw.update(`players/${a.pid}/sessions/sTESTONE0001`, { total: 9 })), { pid }));
   log('other device reads:', await read(D2, pid, 'sTESTONE0001'));
   log('admin reads:', await read(AD, pid, 'sTESTONE0001'));

@@ -161,6 +161,26 @@ const { chromium } = require('playwright');
     q('[data-act="pr-del"]').click(); await new Promise(r => setTimeout(r, 80)); q('[data-act="pr-del-yes"]').click(); await new Promise(r => setTimeout(r, 250));
     L.push(`saved summary: hash #practice.s.${sid === 'sv' + sid.slice(2) ? '<sid>' : sid} | read only ${ro} | delete ${window.__dels[0] === sid && location.hash === '#practice'}`);
     return L; });
+  // the ground (practice-ground): a pass counts ×PRACTICE_GROUND on the chart, capped at 100; Pressure unchanged; the split by ground
+  await step(async () => { const q = s => document.querySelector(s), qa = s => [...document.querySelectorAll(s)], txt = e => e ? e.textContent.replace(/\s+/g, ' ').trim() : null, L = [];
+    const g = (s, ground) => (ground ? Object.assign(s, { ground }) : s), pt = (days, pass, n, ground) => g(mk('point-ladder', days, [['point', 6, 'open', 'p'.repeat(pass) + 's'.repeat(n - pass)]]), ground);
+    const v = gr => area([pt(0, 12, 20, gr)], 'pointing').value;
+    L.push(`ground factor: easy ${v('easy')} | medium ${v('medium')} | hard ${v('hard')}`);
+    L.push(`cap: hard 95% passes → ${area([pt(0, 19, 20, 'hard')], 'pointing').value}`);
+    const old = area([pt(0, 12, 20)], 'pointing'), oh = area([pt(0, 12, 20), pt(1, 12, 20, 'hard')], 'pointing');
+    L.push(`old session (no ground): factor ${old.value / 60} | in split ${!!oh.split}`);
+    const pa = gr => area(prof().map(s => g(s, gr)), 'pressure').value;
+    L.push(`pressure unchanged by ground: ${pa('hard') === pa('') && pa('hard') != null}`);
+    await show([pt(0, 18, 25, 'easy'), pt(1, 29, 50, 'hard')]); q('.pr-area-row[data-k="pointing"]').click(); await new Promise(r => setTimeout(r, 150));
+    const two = txt(q('.pr-grd-split'));
+    await show([pt(0, 18, 25, 'hard'), pt(1, 29, 50, 'hard')]); q('.pr-area-row[data-k="pointing"]').click(); await new Promise(r => setTimeout(r, 150));
+    L.push(`split: ${two} | one ground: ${q('.pr-grd-split') ? 'split line' : 'no split line'}`);
+    await show([pt(0, 12, 20, 'hard'), pt(1, 12, 20)]); const rec = qa('.pr-rec');
+    L.push(`recent: tag ${txt(rec[0]?.querySelector('.pr-rec-g'))} | old session ${rec[1]?.querySelector('.pr-rec-g') ? 'tag' : 'no tag'}`);
+    return L; });
+  await p.evaluate(async () => { const g = (s, ground) => Object.assign(s, { ground }), pt = (days, pass, n, ground) => g(mk('point-ladder', days, [['point', 6, 'open', 'p'.repeat(pass) + 's'.repeat(n - pass)]]), ground);
+    await show([...full(), pt(0, 18, 25, 'easy'), pt(1, 26, 40, 'medium'), pt(2, 29, 50, 'hard')]); document.querySelector('.pr-area-row[data-k="pointing"]').click(); await new Promise(r => setTimeout(r, 150)); });
+  await shot('practice-ground-split');
   // screenshots: a full chart with an area open, and the desktop
   await p.evaluate(async () => { await show(full()); document.querySelector('.pr-area-row[data-k="shooting"]').click(); await new Promise(r => setTimeout(r, 150)); });
   await shot('practice-chart-area');
