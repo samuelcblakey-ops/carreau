@@ -119,6 +119,13 @@ function fbStore() {
     },
     // only the fields a change touched (race-comp-fields): another organiser's change to other fields stays
     updateTournament(tid, patch) { return track(updateDoc(doc(db, "tournaments", tid), fieldPatch(patch))); },
+    // a change merged onto the server's latest copy (race-comp-merge): fn(server copy) gives the fields to write. A transaction,
+    // so two organisers changing the same list at once both keep their change (Firestore runs it again if the copy moved on).
+    // Online only: transactions need the server (the page falls back to updateTournament)
+    mergeTournament(tid, fn) { const ref = doc(db, "tournaments", tid);
+      return track(runTransaction(db, async tx => { const d = await tx.get(ref);
+        if (!d.exists()) throw Object.assign(new Error("This competition is gone."), { code: "not-found" });
+        const patch = fn(d.data()); tx.update(ref, fieldPatch(patch)); return patch; })); },
     async deleteTournament(tid) {
       if (!isAdmin()) throw Object.assign(new Error("Only the admin can delete competitions."), { code: "permission-denied" }); // never half-delete
       // games go in batches (up to 450 per request) rather than one request per game
