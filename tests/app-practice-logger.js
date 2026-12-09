@@ -26,11 +26,20 @@ const { chromium } = require('playwright');
   const shot = async name => { for (const t of ['light', 'dark']) { await p.evaluate(t => { document.documentElement.dataset.theme = t; }, t); await p.waitForTimeout(80); await p.screenshot({ path: `test-results/${name}-${t}.png` }); }
     await p.evaluate(() => { document.documentElement.dataset.theme = 'light'; }); };
 
-  await step(async () => { const { q, qa, w, go } = window.__h; const L = [];
+  await step(async () => { const { q, qa, w, go, txt } = window.__h; const L = [];
     await go('#practice.point-ladder'); q('#pr-start').click(); await w(250);
-    L.push(`start: hash ${location.hash} | surface buttons ${qa('[data-act="pr-surface"]').length} | let's go ${!!q('[data-act="pr-go"]')}`);
-    q('[data-act="pr-surface"][data-v="gravel"]').click(); await w(80); return L; });
-  await shot('practice-before');
+    L.push(`start: hash ${location.hash} | ground buttons ${qa('[data-act="pr-ground"]').length} | let's go ${!!q('[data-act="pr-go"]')}`);
+    // Ground (practice-ground): worded for a shooting, a pointing and a mixed session; nothing ticked the first time
+    const opts = () => qa('[data-act="pr-ground"]').map(x => `${txt(x.querySelector('b'))} ${txt(x.querySelector('span'))}`);
+    const pl = opts(); await go('#practice.shoot-ladder.go'); const sl = opts(), head = txt(q('#pr-ground h3')); await go('#practice.the30.go'); const t30 = opts(); await go('#practice.point-ladder.go');
+    L.push(`before shoot-ladder: ${head} | ${sl.join(' | ')}`);
+    L.push(`before point-ladder: ${pl[2]} | before the30: ${t30[2]}`);
+    q('[data-act="pr-go"]').click(); await w(120);
+    L.push(`no ground: let's go blocked ${!window.__h.run() && !!q('#pr-before')} | ${txt(q('#pr-grd-err'))}`);
+    L.push(`phone 390: ground options fit ${qa('[data-act="pr-ground"]').every(x => { const r = x.getBoundingClientRect(); return r.right <= 390 && r.height >= 56; }) && document.documentElement.scrollWidth <= 390}`);
+    q('[data-act="pr-ground"][data-v="hard"]').click(); await w(80);
+    L.push(`picked: hard ticked ${q('[data-act="pr-ground"][data-v="hard"]').getAttribute('aria-pressed')} | error gone ${!q('#pr-grd-err')}`); return L; });
+  await shot('practice-ground');
   await step(async () => { const { q, txt, act, res, btns } = window.__h; const L = [];
     await act('pr-go');
     L.push(`round 1: ${txt(q('.pr-top-r'))} | call ${txt(q('.pr-call'))}`);
@@ -62,7 +71,8 @@ const { chromium } = require('playwright');
     L.push(`summary: ${txt(q('.pr-total'))} | ${txt(q('.pr-outof'))} | rows ${qa('.pr-row').length} | row ${txt(qa('.pr-row')[2]?.querySelector('.pr-row-c')).replace(/^Point · /, '')} · ${txt(qa('.pr-row')[2]?.querySelector('.pr-row-n'))}`);
     L.push(`insight short: ${qa('.pr-ins li').map(txt).find(x => /^Most/.test(x))}`);
     const d = window.__saved[0], nested = v => Array.isArray(v) ? v.some(x => Array.isArray(x) || nested(x)) : v && typeof v === 'object' ? Object.values(v).some(nested) : false;
-    L.push(`saved doc: keys ${Object.keys(d).join(',')} | surface ${d.surface}`);
+    L.push(`saved doc: ground ${d.ground} | surface ${JSON.stringify(d.surface)} | keys ${Object.keys(d).join(',')}`);
+    L.push(`summary hard: ${txt(q('#pr-grd-sum'))} | headline ${txt(q('.pr-total'))}`);
     L.push(`saved: v ${d.v} | boule keys ${[...new Set(d.rounds.flatMap(r => r.b.flatMap(Object.keys)))].join(',')} | total ${d.total} | max ${d.max} | arrays in arrays ${nested(d)}`);
     L.push(`saved: run cleared ${!run()} | status ${txt(q('#pr-status'))}`);
     return L; });
@@ -134,6 +144,7 @@ const { chromium } = require('playwright');
     // three ways to shoot (practice-shooting-more)
     const sw = C.prMakeRounds(find('shoot-ways')); L.push(`shoot-ways: rounds ${sw.length} | calls ${[0, 3, 6, 9].map(i => C.prCall(sw[i])).join(',')}`);
     L.push(`shoot-ways rows: ${[0, 3, 6, 9].map(i => C.prShort(sw[i])).join(',')}`);
+    L.push(`insight shoot-ways hard: ${C.prInsights(fill('shoot-ways', (r, i, j) => !r.tech ? 'carreau' : r.tech === 'fer' ? 'hit' : 'miss'), 'shoot-ways', 'hard').find(x => /best shot/.test(x))}`); // practice-ground
     L.push(`insight shoot-ways: ${C.prInsights(fill('shoot-ways', (r, i, j) => !r.tech ? 'carreau' : r.tech === 'devant' ? 'hit' : r.tech === 'fer' && j === 0 ? 'hit' : 'miss')).find(x => /^Your best shot/.test(x))}`);
     // spin past it (practice-spin): a left and a right round at each distance
     { const sp = C.prMakeRounds(find('spin')), side = t => sp.filter(r => r.tech === t).reduce((a, r) => a + r.n, 0);
@@ -211,5 +222,14 @@ const { chromium } = require('playwright');
   await p.reload(); await p.waitForTimeout(300); await setup();
   await step(async () => { const { run, go, q, txt } = window.__h; await go('#practice'); await go('#practice.sudden-death.go');
     return [`resume keeps the same pressure calls: ${JSON.stringify(run().rounds.map(r => [r.k, r.d, r.scene])) === sessionStorage.getItem('calls') && !!q('#pr-run')}`]; });
+  // the ground is remembered on this device (practice-ground)
+  await p.reload(); await p.waitForTimeout(300); await setup();
+  await step(async () => { const { q, go } = window.__h; localStorage.removeItem('carreau-pr-run:pTEST'); await go('#practice'); await go('#practice.blocker.go');
+    return [`remembered: hard ticked after reload ${q('[data-act="pr-ground"][data-v="hard"]')?.getAttribute('aria-pressed') === 'true'}`]; });
+  // a run started before Ground (only surface) asks for it when carried on
+  await step(async () => { const { q, go, act, run, w } = window.__h; await act('pr-go'); const r = run(); delete r.ground; r.surface = 'gravel'; localStorage.setItem('carreau-pr-run:pTEST', JSON.stringify(r)); window.__carreau.S.prRun = undefined; // read again, as after a reload
+    await go('#practice'); await go('#practice.blocker.go'); const asked = !!q('#pr-ground') && !q('#pr-run') && !q('.pr-kit');
+    await act('pr-go'); await w(150);
+    return [`old run: asks for ground ${asked} | carries on ${!!q('#pr-run')} | ground ${run()?.ground} | same start ${run()?.start === r.start}`]; });
   console.log('errs', JSON.stringify(errs)); await b.close();
 })();

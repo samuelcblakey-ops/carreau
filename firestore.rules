@@ -271,10 +271,12 @@ service cloud.firestore {
       match /sessions/{sid} {
         allow read: if isAdmin() || (myPlayer() != '' && myPlayer() == pid);
         allow create: if myPlayer() != '' && myPlayer() == pid && practiceOn()
-          && request.resource.data.keys().hasOnly(['sc', 'v', 'start', 'at', 'surface', 'total', 'max', 'rounds'])
+          && request.resource.data.keys().hasOnly(['sc', 'v', 'start', 'at', 'surface', 'ground', 'total', 'max', 'rounds'])
           && request.resource.data.sc is string && request.resource.data.sc.size() >= 1 && request.resource.data.sc.size() <= 30
           && request.resource.data.v is int && request.resource.data.start is int && request.resource.data.at == request.time
           && request.resource.data.surface in ['', 'hard', 'gravel', 'loose']
+          // how the ground played (practice-ground); older clients send none
+          && request.resource.data.get('ground', '') in ['', 'easy', 'medium', 'hard']
           && request.resource.data.total is int && request.resource.data.max is int
           && request.resource.data.total >= 0 && request.resource.data.max <= 200 && request.resource.data.total <= request.resource.data.max
           && request.resource.data.rounds is list && request.resource.data.rounds.size() >= 1 && request.resource.data.rounds.size() <= 40;
