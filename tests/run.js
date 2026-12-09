@@ -803,7 +803,7 @@ const SUITES = {
       /competition desk, one after the other, 3 tries: mènes kept 6 of 6 \| notices 0 \| added 6-3 \| overlay matches true/, /undo on B: mènes 8 \| took back 0-1/, /boules together, 3 tries: thrown a 3 b 3/,
       /stream desk, mènes together, 3 tries: mènes kept 3 of 6 \| notice on the other phone 3 of 3 \| same score on both true/, /stream desk, one after the other, 3 tries: mènes kept 6 of 6 \| notices 0 \| added 6-3/, /^errs \[\]$/m],
     'web-big-draw.js': [/round 1 games done: 30/, /spectator counts seen: 0 → 30$/m, /organiser counts seen: 30 only/, /spectator round 2 shown: true/, /errs \[\]/],
-    'web-streams.js': [/admin switch default off: true/, /off: start card hidden: true \| other cards: Season Calendar,Hall of Fame,Support the site$/m,
+    'web-streams.js': [/admin switch default off: true/, /off: start card hidden: true \| other cards: Season Calendar,Hall of Fame,My game,Support the site$/m,
       /off: streams page: Streaming is switched off \| new button false/, /off: new stream denied: permission-denied/, /off: tabs: \S*standings,display \| stream tab: false/,
       /off: big screen tab opens: true/, /off: live write denied: permission-denied/, /off: competition desk: Streaming is switched off \| back #\w+$/m,
       /admin only: visitor still hidden: true \| new stream denied: permission-denied/, /everyone: tabs: \S*standings,stream$/m, /everyone: competition games shown: true \| new stream button: true/,
