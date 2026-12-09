@@ -53,12 +53,24 @@ const NET_KEY = "carreau-waiting";
 const NET = { pending: 0, carried: Math.max(0, parseInt(lsGet(NET_KEY), 10) || 0) };
 const waiting = () => NET.pending + NET.carried;
 const netChanged = () => { lsSet(NET_KEY, String(waiting())); try { renderNet(); } catch {} };
-const track = p => {
+// onFail: a write's own handler for a refusal that arrives after an offline phone reconnects (a draw already made elsewhere)
+const track = (p, onFail) => {
   NET.pending++; netChanged();
   const done = () => { NET.pending = Math.max(0, NET.pending - 1); netChanged(); }; p.then(done, done);
-  if (navigator.onLine === false) { p.catch(e => { console.error(e); toast("A change made offline couldn't be saved."); }); return Promise.resolve(); }
+  if (navigator.onLine === false) { p.catch(e => { console.error(e); if (onFail) onFail(e); else toast("A change made offline couldn't be saved."); }); return Promise.resolve(); }
   return p;
 };
+// a draw's claims (race-draw-once): tournaments/{tid}/drawn/{draw id} = { by, at }, written in the same batch as the draw's
+// games. The rules refuse a second claim on the same draw, so the second phone's whole batch is refused.
+const drawnRef = (tid, id) => doc(FB.db, "tournaments", tid, "drawn", String(id));
+// which of these draws another phone has claimed on the server (none: null)
+async function claimedElsewhere(tid, draws) {
+  const me = AUTH.user?.uid || "";
+  for (const d of draws) { try { const c = await getDocFromServer(drawnRef(tid, d.id)); if (c.exists() && c.data().by !== me) return d; } catch {} }
+  return null;
+}
+// a refused draw: tell the organiser, and the server's round comes back through the snapshot (the phone stays an organiser)
+const drawRefusedToast = d => toast(`${d.label} was already drawn on another phone.`);
 S.connState = () => !FB ? null : navigator.onLine === false ? { k: "off", label: waiting() ? `Offline · ${waiting()} waiting to sync` : "Offline" } : waiting() ? { k: "sync", label: "Saving…" } : { k: "live", label: "Live" };
 addEventListener("online", netChanged); addEventListener("offline", netChanged);
 function fbStore() {
@@ -109,6 +121,7 @@ function fbStore() {
       if (!isAdmin()) throw Object.assign(new Error("Only the admin can delete competitions."), { code: "permission-denied" }); // never half-delete
       // games go in batches (up to 450 per request) rather than one request per game
       const refs = (await getDocs(collection(db, "tournaments", tid, "matches"))).docs.map(d => d.ref);
+      try { (await getDocs(collection(db, "tournaments", tid, "drawn"))).docs.forEach(d => refs.push(d.ref)); } catch {} // draw claims (race-draw-once)
       for (let i = 0; i < refs.length; i += 450) { const b = writeBatch(db); refs.slice(i, i + 450).forEach(r => b.delete(r)); await b.commit(); }
       // the extras may be refused by their own rules (e.g. live scores while streaming is off): best effort, side by side
       const extra = [doc(db, "tournaments", tid, "brand", "logo"), doc(db, "tournaments", tid, "private", "codes"), doc(db, "tournaments", tid, "private", "livecode"),
@@ -265,12 +278,36 @@ function fbStore() {
     setMatch(tid, m) { return track(setDoc(doc(db, "tournaments", tid, "matches", m.id), clone(m))); },
     // a draw: all its games and the competition in one batch (Firestore allows 500 writes per batch; the competition goes in the last one)
     // patch: the competition's changed fields only (an update), else the whole competition
-    async setMatches(tid, list, t, patch) {
-      const ops = list.map(m => [doc(db, "tournaments", tid, "matches", m.id), clone(m)]);
+    // draws: the draws this makes ([{ id, label }]); their claims go first in the first batch, so if another phone already
+    // drew one of them, nothing of this draw is saved and it rejects with code "already-drawn" (offline: a toast on reconnect)
+    async setMatches(tid, list, t, patch, draws = []) {
+      const by = AUTH.user?.uid || "", at = Date.now();
+      const ops = draws.map(d => [drawnRef(tid, d.id), { by, at }]);
+      ops.push(...list.map(m => [doc(db, "tournaments", tid, "matches", m.id), clone(m)]));
       if (t && patch) ops.push([doc(db, "tournaments", t.id), fieldPatch(patch), true]);
       else if (t) { const body = clone(t); delete body._new; body.updated = Date.now(); ops.push([doc(db, "tournaments", t.id), body]); }
-      for (let i = 0; i < ops.length; i += 500) { const b = writeBatch(db); ops.slice(i, i + 500).forEach(([r, d, upd]) => upd ? b.update(r, d) : b.set(r, d)); await track(b.commit()); }
+      const refused = async e => { const d = e?.code === "permission-denied" && draws.length ? await claimedElsewhere(tid, draws) : null;
+        return d ? Object.assign(new Error(`${d.label} was already drawn on another phone.`), { code: "already-drawn", draw: d }) : e; };
+      const offline = e => refused(e).then(r => { if (r.code === "already-drawn") drawRefusedToast(r.draw); else toast("A change made offline couldn't be saved."); });
+      for (let i = 0; i < ops.length; i += 500) { const b = writeBatch(db); ops.slice(i, i + 500).forEach(([r, d, upd]) => upd ? b.update(r, d) : b.set(r, d));
+        try { await track(b.commit(), i === 0 && draws.length ? offline : undefined); } catch (e) { throw await refused(e); } }
     },
+    // before drawing (online): has another phone drawn any of these already? Then don't write at all, so this phone never
+    // shows its own round for a moment. A claim left behind by an Undo cut short (the draw isn't on the competition any
+    // more, and the claim is over a minute old) is cleared. Offline, or no answer within 3 s: null, and the rules decide.
+    async drawTaken(tid, draws) {
+      if (navigator.onLine === false || !draws.length) return null;
+      const check = async () => {
+        const d = await claimedElsewhere(tid, draws); if (!d) return null;
+        const [c, comp] = await Promise.all([getDocFromServer(drawnRef(tid, d.id)), getDocFromServer(doc(db, "tournaments", tid))]);
+        const listed = (comp.exists() && comp.data().draws || []).some(x => x.id === d.id);
+        if (!listed && c.exists() && Date.now() - (c.data().at || 0) > 60000) { await deleteDoc(drawnRef(tid, d.id)); return this.drawTaken(tid, draws); }
+        return d;
+      };
+      return Promise.race([check().catch(() => null), new Promise(r => setTimeout(() => r(null), 3000))]);
+    },
+    // Undo: the draw can be made again
+    dropDraws(tid, ids) { return Promise.all(ids.map(id => track(deleteDoc(drawnRef(tid, id))))); },
     updateMatch(tid, id, patch) { return track(updateDoc(doc(db, "tournaments", tid, "matches", id), clone(patch))); },
     // several games' fields in one go (a round's clock): [{ id, patch }], 450 updates per batch
     async updateMatches(tid, list) {

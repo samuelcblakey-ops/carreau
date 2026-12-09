@@ -164,6 +164,16 @@ service cloud.firestore {
         allow delete: if (canEdit(tid) && notArchived(tid)) || isAdmin();
       }
 
+      // a draw's claim (race-draw-once): drawn/{draw id} = { by, at }, written in the same batch as the draw's games, so if two
+      // organisers draw the same round at once, the second claim is an update and is refused, and with it that phone's whole
+      // batch. No update ever; Undo deletes it so the round can be drawn again.
+      match /drawn/{did} {
+        allow read: if notArchived(tid) || isAdmin();
+        allow create: if ((canEdit(tid) && notArchived(tid)) || isAdmin())
+          && request.resource.data.keys().hasOnly(['by', 'at']) && request.resource.data.by == request.auth.uid && request.resource.data.at is number;
+        allow delete: if (canEdit(tid) && notArchived(tid)) || isAdmin();
+      }
+
       // club logo (a small image stored as a data URL), shown to everyone following the competition
       match /brand/{docId} {
         allow read: if docId == 'logo' && (notArchived(tid) || isAdmin());
