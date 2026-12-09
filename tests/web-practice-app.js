@@ -50,6 +50,8 @@ const { chromium } = require('playwright');
     const ran = (await q.evaluate(() => sessionStorage.getItem('ran') || '')).trim().split(' ');
     log(`full site #practice: redirected before app script ${new URL(q.url()).pathname === '/practice/' && !ran.includes('/')} | at ${new URL(q.url()).pathname}${new URL(q.url()).hash}`);
     log(`app mode: requests to apis.google.com ${google()} | auth iframe ${iframe()} | competitions listener ${comps()}`);
+    // the config is asked for from the site's root, never under /practice/ (a browser that ignored <base> there spun for ever)
+    log(`app mode: config from /firebase-config.js ${reqs.some(r => new URL(r.url).pathname === '/firebase-config.js')} | under /practice/ ${reqs.some(r => new URL(r.url).pathname === '/practice/firebase-config.js')}`);
     const appUid = await q.evaluate(() => window.__testUid?.());
     // the full site, for comparison: its competitions listener, and the same anonymous user
     reqs.length = 0; await q.goto(base); await w(3500);

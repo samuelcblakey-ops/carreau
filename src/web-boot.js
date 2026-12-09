@@ -1071,7 +1071,7 @@ function watchSessions(pid) {
   });
 }
 S.practice = {
-  state: () => { practiceCheck(); return { loading: !SITE.loaded || PRACTICE.loading, on: SITE.practice === true, name: PRACTICE.name, revoked: PRACTICE.revoked, pid: PRACTICE.pid, uid: AUTH.user?.uid || "" }; },
+  state: () => { practiceCheck(); return { loading: !SITE.loaded || PRACTICE.loading, on: SITE.practice === true, name: PRACTICE.name, revoked: PRACTICE.revoked, pid: PRACTICE.pid, uid: AUTH.user?.uid || "", failed: PRACTICE.failed || "" }; },
   async link(code) {
     const fail = e => { const err = new Error("link"); err.code = e?.code === "permission-denied" || e?.code === "invalid-argument" ? "bad" : "net"; return err; };
     let c; try { c = await getDocFromServer(doc(FB.db, "playercodes", code)); } catch (e) { throw fail(e); }
@@ -1800,5 +1800,10 @@ function boot() {
 // My game (practice-fast-start) draws straight away, before Firebase is in; the full site waits for both, as before
 // (if Firebase can't be loaded, the full site stays as it was: it says it couldn't connect rather than working on this device only)
 const fbFailed = e => { console.error(e); toast("Couldn't connect. Check your internet connection and reload."); };
-if (APP_MG) { S.liveRoute = parseLiveHash(); render(); loadLang(I18N.lang).finally(render); FB_READY.then(boot, fbFailed); }
+// My game never spins for ever: if Firebase can't load, or this phone's check hasn't answered in 15 s, Get started says it
+// couldn't connect, with a Reload button and a short reason (it still fills in as normal if the answer comes later)
+const mgFailed = why => { if (PRACTICE.loading || !SITE.loaded) { PRACTICE.failed = why; S.practicePaint?.(); } };
+if (APP_MG) { S.liveRoute = parseLiveHash(); render(); loadLang(I18N.lang).finally(render);
+  FB_READY.then(boot, e => { console.error(e); mgFailed("load: " + String(e?.message || e).slice(0, 160)); });
+  setTimeout(() => mgFailed(`timeout: firebase ${!!FB} | signed in ${!!AUTH.user} | settings ${SITE.loaded} | player ${PRACTICE.checked ? "asked" : "not asked"}`), 15000); }
 else Promise.all([loadLang(I18N.lang), FB_READY]).then(() => { render(); boot(); }, fbFailed);
