@@ -1,6 +1,6 @@
 # An older score can't silently overwrite a newer one
 
-- **Status:** needs answers (see Open questions)
+- **Status:** ready to build
 - **Size:** one pull request.
 - **Touches:** `recordResult` and `rebuildFrench` in src/carreau.html, plus the other writes that change a finished game's score (the shooting score writes in `modalAction`); `handleWriteError` and a new conflict dialog; `track` and `updateMatch` in src/web-boot.js; `match /matches/{mid}` in firestore.rules; new `tests/web-race-scores.js`.
 - **Depends on:** specs/race-pistes.md merged first (both change firestore.rules and the "save-final" undo area).
@@ -72,6 +72,6 @@ Also run `web-offline.js` (its offline score must still reach the other phone) a
 - Rules change: this goes live on merge. The rules lines in the acceptance checks cover both what's allowed and what's denied.
 - Screenshots: the dialog at 390 px and on desktop; Draw & results on all three screens after "Use 13–5".
 
-## Open questions
+## Decided (Sam, 6 Nov 2026)
 
-1. When two phones enter different scores for the same game, which should win? This spec keeps the one that reached the server first and asks the other phone ("Keep 13–8" / "Use 13–5"). The other option is to keep the one entered later by the clock, automatically. That's not recommended: an offline phone's clock can be off, and nobody would be asked.
+1. When two phones enter different scores for the same game, the one that reached the server first is kept, and the other phone is asked ("Keep 13–8" / "Use 13–5"), as this spec says. Not the later one by the clock: an offline phone's clock can be off, and nobody would be asked.
