@@ -24,6 +24,14 @@ const { chromium } = require('playwright');
     L.push(`all in: everyone button gone ${!q('[data-act="checkin-all"]')} | clear shown ${!!q('[data-act="checkin-clear"]')} | rows filled ${r2.every(x => x.classList.contains('checked') && x.getAttribute('aria-pressed') === 'true')} | ${r2[0].textContent.trim()}`);
     r2[1].click(); await w(150);
     L.push(`one out: everyone button back ${!!q('[data-act="checkin-all"]')} | row ${qa('[data-act="checkin"]')[1].textContent.trim()} pressed ${qa('[data-act="checkin"]')[1].getAttribute('aria-pressed')}`);
+    // race-comp-merge: a change merged onto the server's copy keeps the other phone's change to the same list
+    { const cp = x => JSON.parse(JSON.stringify(x)), base = cp(C.T()), mine = cp(base), server = cp(base);
+      mine.teams[2].checkedIn = !base.teams[2].checkedIn; server.teams[3].checkedIn = !base.teams[3].checkedIn;
+      let m = C.mergeComp(base, mine, server);
+      L.push(`merge: two check-ins kept ${m.teams[2].checkedIn === mine.teams[2].checkedIn && m.teams[3].checkedIn === server.teams[3].checkedIn && m.teams.length === base.teams.length}`);
+      const mine2 = cp(base), server2 = cp(base); mine2.teams.push({ id: 'new1', name: 'New', players: [], active: true }); server2.teams.splice(0, 1); mine2.target = 11;
+      m = C.mergeComp(base, mine2, server2);
+      L.push(`merge: added here, removed there ${m.teams.length === base.teams.length && m.teams.some(x => x.id === 'new1') && !m.teams.some(x => x.id === base.teams[0].id)} | target ${m.target} | untouched fields ${Object.keys(m).sort().join(',')}`); }
     // translations still apply with the icons in place
     q('[data-act="lang-menu"]').click(); await w(40); q('[data-lang="fr"]').click(); await w(100);
     L.push(`french: ${q('[data-act="checkin-all"]').textContent.trim()} | ${qa('[data-act="checkin"]')[1].textContent.trim()} | ${qa('[data-act="checkin"]')[0].textContent.trim()}`);
