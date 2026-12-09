@@ -74,6 +74,7 @@ const { chromium } = require('playwright');
     { const jm = [mk('jack-mark', 0, [...[6, 7, 8, 9, 10, 6, 7, 8, 9, 10].map(d => ['throw', d, 'mark', [5, 3, 1]])])];
       L.push(`throw boules counted: ${C.prAreas(jm, Date.now()).reduce((a, x) => a + x.n, 0)}`);
       const ids = new Set(); for (const low of ['pointing', 'shooting', 'range', 'versatility', 'carreau', 'consistency', 'pressure']) { const now = C.prAreas([], Date.now()).map(a => ({ ...a, value: a.key === low ? 10 : 90 })); ids.add(C.prNextUp([mk('the30', 1, [])], now).id); }
+      { const now = C.prAreas([], Date.now()).map(a => ({ ...a, value: a.key === 'consistency' ? null : 90, stage: 'solid' })); L.push(`next up thin consistency: ${C.prNextUp([mk('the30', 1, [])], now).text.replace(/<[^>]+>/g, '')}`); }
       L.push(`next up never jack-mark: ${!ids.has('jack-mark') && Object.values(C.PR_AREA_INFO).every(i => !i.work.includes('jack-mark'))}`); }
     // the Game-like group (practice-game-like): plain open pointing and lone shooting, so they count as they are
     L.push(`up-down 9 and 10 m boules: in Range ${area([mk('up-down', 0, [['point', 9, 'open', rep(5, 6)], ['point', 10, 'open', rep(3, 3)]])], 'range').n === 9} | point-shoot shots: in Shooting ${area([mk('point-shoot', 0, [['shoot', 7, 'lone', rep(5, 12)]])], 'shooting').n === 12}`);

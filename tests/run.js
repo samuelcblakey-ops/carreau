@@ -314,7 +314,7 @@ const SUITES = {
       /^up-down pass,pass,short at 6 m: next at 7 m \| bar Good end\. Back a metre: next at 7 m\.$/m, /^up-down pass,long,short at 7 m: next at 6 m \| at 6 m short,short,long: Stay at 6 m\.$/m, /^up-down: 2 passes moves back true \| 1 pass comes in true$/m, /^up-down pass,pass,pass at 10 m: Good end\. Stay at 10 m\.$/m,
       /^up-down undo after a finished round: rounds made back to 1 \| next distance recalculated true$/m, /^up-down reload: carry on at 8 m true$/m,
       /^up-down-shoot: Hit,Carreau,Miss at 9 m: Good end\. Stay at 9 m\. \| Miss,Miss,Hit at 6 m: Stay at 6 m\.$/m, /^insight up-down: Furthest you reached: 9 m\.$/m,
-      /^insight point-shoot: Pointing: 10 of 15 passed\. Shooting: 10 of 15 passed\.$/m, /^jack-mark: rounds 10 \| each distance twice true \| twice in a row false \| call Throw the jack to \| sit mark$/m, /^throw round: buttons Within 30 cm,Short,Long \| small of the mark$/m, /^throw: Long logs long$/m, /^insight jack-mark \(old v 1 throws\): Most of your jacks stopped long \(8 of 12\)\.$/m, /^short row: Jack · $/m, /^saved up-down: rounds 10 \| each n 3 true \| arrays in arrays false$/m,
+      /^insight point-shoot: Pointing: 10 of 15 passed\. Shooting: 10 of 15 passed\.$/m, /^throw instruction: Throw the jack, then walk up and tap where it stopped, around the mark\.$/m, /^jack-mark: rounds 10 \| each distance twice true \| twice in a row false \| call Throw the jack to \| sit mark$/m, /^throw round: buttons Within 30 cm,Short,Long \| small of the mark$/m, /^throw: Long logs long$/m, /^insight jack-mark \(old v 1 throws\): Most of your jacks stopped long \(8 of 12\)\.$/m, /^short row: Jack · $/m, /^saved up-down: rounds 10 \| each n 3 true \| arrays in arrays false$/m,
       
       /^scenes: point 10 \| shoot 10 \| ids unique true$/m, /^sudden death x50: scene repeats in a session 0$/m, /^the30 x50: scene repeats in a session 0$/m,
       /^French scene p9: Finale\. 12–10 pour vous\. Votre dernière boule peut conclure\.$/m, /^start: hash #practice\.point-ladder\.go \| surface buttons 3 \| let's go true$/m, /^round 1: Round 1 of 10 \| call Point at 6 m$/m, /^ladder order: 6,7,8,9,10,10,9,8,7,6$/m, /^three-ways round 10: Your best throw to the jack at 7 m \| technique insight ignores it true$/m,
@@ -341,7 +341,7 @@ const SUITES = {
       /^consistency = good rounds: 50 \| needs Needs 4 more rounds\.$/m, /^pressure: 50% under pressure vs 75% normally → 67$/m,
       /^pressure: capped 100 \| skipped without baseline true$/m,
       /^faded: Range — \| Needs 4 more boules\.$/m,
-      /^next up faded: Your Range needs more boules\. Try Pointing ladder\.$/m,
+      /^next up faded: Your Range needs more boules\. Try Pointing ladder\.$/m, /^next up thin consistency: Your Consistency needs more rounds\. Try [^.]+\.$/m,
       /^change: \+4$/m, /^change: shown when solid both true \| hidden while rough true$/m,
       /^empty: Your chart fills in as you practise\. One The 30 gives a first sketch of every area\. \| next Start with The 30\. It gives a first sketch of every area\.$/m,
       /^one The 30 \(hits 7\): shown 7 \| rough 7 \| solid 0 \| progress Your profile: 0 of 7 areas solid$/m,
