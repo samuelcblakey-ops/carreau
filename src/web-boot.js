@@ -6,7 +6,9 @@
 const ADMIN_EMAILS = ["samuelcblakey@gmail.com"]; // site admins (enforced in firestore.rules too)
 const isAdmin = () => !!(AUTH.user && !AUTH.user.isAnonymous && ADMIN_EMAILS.includes((AUTH.user.email || "").toLowerCase()));
 const SITE = { openTesting: true, teamScoring: false, teamComps: {}, streaming: false, calendarEntry: false, organiserLogin: false, cleanupAuto: false, cleanupLast: null, loaded: false }; // calendarEntry: false | "admin" | true (Season Calendar online entry, off by default) // streaming: false | "admin" | true // teamScoring: false | "admin" | true // site settings (config/site); open testing is the beta default
-const CONFIGURED = firebaseConfig && firebaseConfig.apiKey && !String(firebaseConfig.apiKey).startsWith("PASTE");
+// Firebase arrives with FB_LIBS (practice-fast-start: loaded with import(), so My game can draw before it's in)
+let CONFIGURED = false;
+const FB_READY = FB_LIBS.then(() => { CONFIGURED = !!(firebaseConfig && firebaseConfig.apiKey && !String(firebaseConfig.apiKey).startsWith("PASTE")); });
 const AUTH = { user: null, ready: false };
 // organiser login (site switch, off by default): this device's code and what it unlocks; the admin's list of codes
 const ORG = { code: null, info: null, busy: false, err: "" };  // info: { label, expiresAt (ms), revoked, id }
@@ -117,6 +119,13 @@ function fbStore() {
     },
     // only the fields a change touched (race-comp-fields): another organiser's change to other fields stays
     updateTournament(tid, patch) { return track(updateDoc(doc(db, "tournaments", tid), fieldPatch(patch))); },
+    // a change merged onto the server's latest copy (race-comp-merge): fn(server copy) gives the fields to write. A transaction,
+    // so two organisers changing the same list at once both keep their change (Firestore runs it again if the copy moved on).
+    // Online only: transactions need the server (the page falls back to updateTournament)
+    mergeTournament(tid, fn) { const ref = doc(db, "tournaments", tid);
+      return track(runTransaction(db, async tx => { const d = await tx.get(ref);
+        if (!d.exists()) throw Object.assign(new Error("This competition is gone."), { code: "not-found" });
+        const patch = fn(d.data()); tx.update(ref, fieldPatch(patch)); return patch; })); },
     async deleteTournament(tid) {
       if (!isAdmin()) throw Object.assign(new Error("Only the admin can delete competitions."), { code: "permission-denied" }); // never half-delete
       // games go in batches (up to 450 per request) rather than one request per game
@@ -1009,19 +1018,46 @@ async function practiceProfile(id) {
   try { const p = await getDocFromServer(doc(FB.db, "players", id)); PRACTICE.name = p.exists() ? p.data().name || "" : ""; PRACTICE.revoked = !p.exists(); PRACTICE.pid = p.exists() ? id : ""; }
   catch (e) { if (e?.code !== "permission-denied") throw e; PRACTICE.name = ""; PRACTICE.revoked = true; }
 }
+// My game opens fast (practice-fast-start): a phone with a copy of its hub (mygame-hub, kept by the page) knows its player
+// already, so its link, the profile and the sessions are read together. Without one (or if that player turns out not to be
+// this phone's any more): the link, then the code, then the profile and the sessions together. The web tests read the order.
+const mgRead = (k, p) => { if (window.__CARREAU_EMULATOR) (window.__mgReads ||= []).push([k, "start", performance.now()]);
+  return p.finally(() => { if (window.__CARREAU_EMULATOR) window.__mgReads.push([k, "end", performance.now()]); }); };
 async function practiceCheck() {
   if (PRACTICE.checked || !FB || !AUTH.user) return; PRACTICE.checked = true;
+  const uid = AUTH.user.uid, h = hubRead(), dev = () => mgRead("playerdev", getDocFromServer(doc(FB.db, "playerdev", uid)));
   try {
-    const d = await getDocFromServer(doc(FB.db, "playerdev", AUTH.user.uid));
-    if (d.exists()) {
-      const c = await getDocFromServer(doc(FB.db, "playercodes", String(d.data().code || "-"))).catch(() => null);
-      if (c?.exists() && c.data().revoked !== true && c.data().id) await practiceProfile(c.data().id); else PRACTICE.revoked = true;
+    let d = null;
+    if (h && h.uid === uid) {
+      [d] = await Promise.all([dev(), mgRead("players", practiceProfile(h.pid)), mgRead("sessions", watchSessions(h.pid))]);
+      if (!d.exists()) { PRACTICE.name = ""; PRACTICE.pid = ""; PRACTICE.revoked = false; }
     }
+    if (!d || (d.exists() && !PRACTICE.pid)) {
+      if (!d) d = await dev();
+      PRACTICE.revoked = false;
+      if (d.exists()) {
+        const c = await mgRead("playercodes", getDocFromServer(doc(FB.db, "playercodes", String(d.data().code || "-")))).catch(() => null);
+        if (c?.exists() && c.data().revoked !== true && c.data().id) await Promise.all([mgRead("players", practiceProfile(c.data().id)), mgRead("sessions", watchSessions(c.data().id))]); else PRACTICE.revoked = true;
+      }
+    }
+    if (!PRACTICE.pid) S.practice.stopSessions();
   } catch (e) { console.warn("my game", e?.code || e); }
   PRACTICE.loading = false; S.practicePaint?.();
 }
+// the linked player's sessions, newest first, live while My game is open (practice-chart); null until the first answer.
+// Resolves once that first answer (or a refusal) is in.
+function watchSessions(pid) {
+  return new Promise(res => {
+    if (PSESS.unsub && PSESS.pid === pid) { if (PSESS.list) res(); else PSESS.wait.push(res); return; }
+    PSESS.unsub?.(); PSESS.pid = pid; PSESS.list = null; PSESS.wait = [res];
+    const done = () => { const w = PSESS.wait; PSESS.wait = []; w.forEach(f => f()); if (PRACTICE.pid === pid) S.practicePaint?.(); };
+    PSESS.unsub = onSnapshot(query(collection(FB.db, "players", pid, "sessions"), orderBy("at", "desc"), limit(200)), snap => {
+      PSESS.list = snap.docs.map(d => { const x = d.data({ serverTimestamps: "estimate" }); return Object.assign(x, { id: d.id, at: x.at?.toMillis?.() || Date.now() }); }); done();
+    }, e => { console.warn("my game sessions", e?.code || e); PSESS.list = []; done(); });
+  });
+}
 S.practice = {
-  state: () => { practiceCheck(); return { loading: !SITE.loaded || PRACTICE.loading, on: SITE.practice === true, name: PRACTICE.name, revoked: PRACTICE.revoked, pid: PRACTICE.pid }; },
+  state: () => { practiceCheck(); return { loading: !SITE.loaded || PRACTICE.loading, on: SITE.practice === true, name: PRACTICE.name, revoked: PRACTICE.revoked, pid: PRACTICE.pid, uid: AUTH.user?.uid || "" }; },
   async link(code) {
     const fail = e => { const err = new Error("link"); err.code = e?.code === "permission-denied" || e?.code === "invalid-argument" ? "bad" : "net"; return err; };
     let c; try { c = await getDocFromServer(doc(FB.db, "playercodes", code)); } catch (e) { throw fail(e); }
@@ -1042,17 +1078,12 @@ S.practice = {
   // the linked player's sessions, newest first, live while #practice is open (practice-chart); null until the first answer
   sessions() {
     if (!PRACTICE.pid || !FB) return [];
-    if (!PSESS.unsub || PSESS.pid !== PRACTICE.pid) {
-      PSESS.unsub?.(); PSESS.pid = PRACTICE.pid; PSESS.list = null;
-      PSESS.unsub = onSnapshot(query(collection(FB.db, "players", PRACTICE.pid, "sessions"), orderBy("at", "desc"), limit(200)), snap => {
-        PSESS.list = snap.docs.map(d => { const x = d.data({ serverTimestamps: "estimate" }); return Object.assign(x, { id: d.id, at: x.at?.toMillis?.() || Date.now() }); }); S.practicePaint?.();
-      }, e => { console.warn("my game sessions", e?.code || e); PSESS.list = []; S.practicePaint?.(); });
-    }
+    if (!PSESS.unsub || PSESS.pid !== PRACTICE.pid) watchSessions(PRACTICE.pid);
     return PSESS.list;
   },
-  stopSessions() { PSESS.unsub?.(); PSESS.unsub = null; PSESS.list = null; PSESS.pid = ""; }
+  stopSessions() { const w = PSESS.wait; PSESS.unsub?.(); PSESS.unsub = null; PSESS.list = null; PSESS.pid = ""; PSESS.wait = []; w.forEach(f => f()); }
 };
-const PSESS = { list: null, unsub: null, pid: "" };
+const PSESS = { list: null, unsub: null, pid: "", wait: [] };
 
 function watchRole() {
   unsubRole?.(); unsubRole = null; unsubCodes?.(); unsubCodes = null; unsubTeamCodes?.(); unsubTeamCodes = null; unsubLiveCode?.(); unsubLiveCode = null;
@@ -1581,6 +1612,7 @@ function watchSite() {
     SITE.featuredMoved = d.exists() ? (d.data().featuredMoved || null) : null;
     SITE.practice = d.exists() ? d.data().practice === true : false; // My game (player-codes): plain on/off
     SITE.cleanupAuto = d.exists() ? d.data().cleanupAuto === true : false; SITE.cleanupLast = d.exists() ? (d.data().cleanupLast || null) : null; SITE.loaded = true;
+    if (APP_MG) { S.practicePaint?.(); return; } // My game reads only its switch (practice-fast-start)
     autoCleanup(); moveToFeatured();
     if (was !== SITE.openTesting || wasLogin !== SITE.organiserLogin) startWatching();
     render();
@@ -1704,7 +1736,9 @@ function boot() {
   const app = initializeApp(firebaseConfig);
   // keep a copy of what this device has seen (IndexedDB): competitions open instantly next time and keep working offline
   let db; try { db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) }); } catch (e) { console.warn("Offline cache unavailable", e); db = getFirestore(app); }
-  FB = { db, auth: getAuth(app) };
+  // My game (practice-fast-start): Auth without the Google sign-in helper (no popupRedirectResolver, so nothing from
+  // apis.google.com or the auth iframe), on the same storage getAuth uses, so it's the same anonymous user as on the full site
+  FB = { db, auth: APP_MG ? initializeAuth(app, { persistence: [indexedDBLocalPersistence, browserLocalPersistence] }) : getAuth(app) };
   if (window.__CARREAU_EMULATOR) { // local testing only
     connectFirestoreEmulator(FB.db, "127.0.0.1", 8080); connectAuthEmulator(FB.auth, "http://127.0.0.1:9099", { disableWarnings: true });
     window.__testGoogle = (email) => signInWithCredential(FB.auth, GoogleAuthProvider.credential(JSON.stringify({ sub: email, email, email_verified: true })));
@@ -1727,6 +1761,16 @@ function boot() {
   // competitions, games and site settings can be read without signing in: a link to one competition (or a stream)
   // starts loading it now, alongside the sign-in, instead of after it. The person's own competitions join once signed in.
   S.roleKnown = () => AUTH.ready;
+  // My game (practice-fast-start): none of the competition desk's start-up. Signed in first, then its switch and this phone's
+  // player are read together, so Firestore opens one connection instead of restarting it when the user arrives.
+  if (APP_MG) {
+    onAuthStateChanged(FB.auth, async u => {
+      if (!u) { try { await signInAnonymously(FB.auth); } catch (e) { console.error(e); toast("Couldn't connect. Check your internet connection and reload."); } return; }
+      if (AUTH.user?.uid !== u.uid) { PRACTICE.checked = false; PRACTICE.loading = true; }
+      AUTH.user = u; AUTH.ready = true; watchSite(); practiceCheck(); S.practicePaint?.();
+    });
+    return;
+  }
   if (S.tid) { watchSite(); startWatching(); render(); }
   onAuthStateChanged(FB.auth, async u => {
     if (!u) { try { await signInAnonymously(FB.auth); } catch (e) { console.error(e); toast("Couldn't connect. Check your internet connection and reload."); } return; }
@@ -1739,4 +1783,8 @@ function boot() {
   });
 }
 // the page's language first (its own small file), so nothing shows in English and then switches
-loadLang(I18N.lang).finally(() => { render(); boot(); });
+// My game (practice-fast-start) draws straight away, before Firebase is in; the full site waits for both, as before
+// (if Firebase can't be loaded, the full site stays as it was: it says it couldn't connect rather than working on this device only)
+const fbFailed = e => { console.error(e); toast("Couldn't connect. Check your internet connection and reload."); };
+if (APP_MG) { S.liveRoute = parseLiveHash(); render(); loadLang(I18N.lang).finally(render); FB_READY.then(boot, fbFailed); }
+else Promise.all([loadLang(I18N.lang), FB_READY]).then(() => { render(); boot(); }, fbFailed);
