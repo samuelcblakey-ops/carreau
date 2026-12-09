@@ -102,7 +102,7 @@ html = html.replace("</head>", ev_script + "\n</head>", 1)
 open(os.path.join(out, "index.html"), "w").write(html)
 pages = [html]
 # a page of its own at dist/<slug>/index.html: the same page with its own link-preview tags and a marker script
-def share_page(slug, title, desc, image, marker):
+def share_page(slug, title, desc, image, marker, head=None):
     url = f"{SITE_URL}/{slug}"
     tags = [f'<meta property="og:type" content="website">', f'<meta property="og:site_name" content="SN Pétanque">',
             f'<meta property="og:title" content="{esc_attr(title)}">', f'<meta property="og:description" content="{esc_attr(desc)}">',
@@ -114,6 +114,7 @@ def share_page(slug, title, desc, image, marker):
     page = re.sub(r'<meta name="description" content="[^"]*">', lambda m: f'<meta name="description" content="{esc_attr(desc)}">', page, count=1)
     page = re.sub(r"<title>[^<]*</title>", lambda m: f"<title>{esc_attr(title)}</title>", page, count=1)
     page = page.replace(ev_script, ev_script + f'\n<link rel="canonical" href="{esc_attr(url)}">\n' + "\n".join(tags) + f"\n<script>{marker}</script>", 1)
+    if head: page = head(page)
     assert "<base href=\"/\">" in page and marker in page and 'og:title' in page
     d = os.path.join(out, slug); os.makedirs(d, exist_ok=True)
     open(os.path.join(d, "index.html"), "w").write(page); pages.append(page)
@@ -123,7 +124,25 @@ for ev in events:
     print(f"built dist/{ev['slug']}/index.html (event page)")
 # My game's own page (practice-landing): snpetanque.com/practice opens #practice, with its own link preview
 assert "practice" not in [e["slug"] for e in events], "the slug practice is My game's page"
-share_page("practice", "My game · SN Pétanque", "Practise with purpose: short pétanque practice sessions, one tap per boule, and a player chart that shows what to work on.", "practice-share.png", "window.SN_PRACTICE=true;")
+# It's also an app of its own (practice-app): its own manifest, home-screen name and blue icons, SN_APP for the My game
+# layout, and its own service worker (dist/practice/sw.js, made from public/sw.js below)
+MG_ICONS = ["mygame-icon-192.png", "mygame-icon-512.png", "mygame-maskable-512.png", "mygame-apple-touch-icon.png", "mygame-favicon-32.png"]
+def mygame_head(page):
+    for a, b in [('<link rel="manifest" href="manifest.webmanifest">', '<link rel="manifest" href="/practice/manifest.webmanifest">'),
+                 ('<meta name="apple-mobile-web-app-title" content="SN Pétanque">', '<meta name="apple-mobile-web-app-title" content="My game">'),
+                 ('<link rel="apple-touch-icon" href="apple-touch-icon.png">', '<link rel="apple-touch-icon" href="/mygame-apple-touch-icon.png">'),
+                 ('<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">', '<link rel="icon" type="image/png" sizes="32x32" href="/mygame-favicon-32.png">')]:
+        assert page.count(a) == 1, a
+        page = page.replace(a, b)
+    return page
+share_page("practice", "My game · SN Pétanque", "Practise with purpose: short pétanque practice sessions, one tap per boule, and a player chart that shows what to work on.", "practice-share.png", 'window.SN_PRACTICE=true;window.SN_APP="mygame";', mygame_head)
+json.dump({"name": "My game · SN Pétanque", "short_name": "My game", "description": "Pétanque practice sessions, one tap per boule, and a player chart that shows what to work on.",
+           "id": "/practice/", "start_url": "/practice/", "scope": "/practice/", "display": "standalone", "orientation": "portrait",
+           "background_color": "#eceeea", "theme_color": "#1d6a54", "lang": "en", "categories": ["sports"],
+           "icons": [{"src": "/mygame-icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+                     {"src": "/mygame-icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+                     {"src": "/mygame-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}]},
+          open(os.path.join(out, "practice", "manifest.webmanifest"), "w", encoding="utf-8"), ensure_ascii=False, indent=2)
 print("built dist/practice/index.html (My game)")
 for f in os.listdir(os.path.join(root, "public")):
     src = os.path.join(root, "public", f)
@@ -136,5 +155,20 @@ except Exception: sha = "unknown"
 open(os.path.join(out, "build.txt"), "w").write(sha + "\n")
 # stamp the service worker with this build (so phones pick up new versions) and its language files
 sw = os.path.join(out, "sw.js"); ver = hashlib.md5("".join(pages).encode()).hexdigest()[:10]
-txt = open(sw).read(); open(sw, "w").write(txt.replace("__VERSION__", ver).replace("__FBV__", V).replace("__LANGS__", json.dumps({c: f for c, (f, _) in lang_files.items()})))
+txt = open(sw).read().replace("__VERSION__", ver).replace("__FBV__", V).replace("__LANGS__", json.dumps({c: f for c, (f, _) in lang_files.items()}))
+open(sw, "w").write(txt)
+# My game's worker (practice-app): the same worker, with mygame- caches (each worker only clears its own prefix) and My game's
+# shell. It lives at /practice/sw.js, so the paths it shares with the site are written from the root
+mg = txt
+for a, b in [('"carreau-"', '"mygame-"'), ("`./fonts/", "`/fonts/"), ('"./fonts/twemoji', '"/fonts/twemoji'), ('"./lang/" + ', '"/lang/" + ')]:
+    assert a in mg, a
+    mg = mg.replace(a, b)
+assert mg.count('k.startsWith("carreau-")') == 0 and mg.count('k.startsWith("mygame-")') == 2
+# the language files this phone used: from its earlier My game caches or the site's (a first visit to the app opens in its language)
+a = 'for (const k of await caches.keys()) if (k.startsWith("mygame-") && k !== CACHE)'
+assert mg.count(a) == 1
+mg = mg.replace(a, 'for (const k of await caches.keys()) if ((k.startsWith("mygame-") || k.startsWith("carreau-")) && k !== CACHE)')
+mg, n = re.subn(r"const SHELL = \[[^\]]*\];", lambda m: "const SHELL = " + json.dumps(["./", "./index.html", "./manifest.webmanifest", "/firebase-config.js"] + ["/" + f for f in MG_ICONS]) + ";", mg)
+assert n == 1
+open(os.path.join(out, "practice", "sw.js"), "w").write(mg)
 print("built dist/index.html", len(html), "+ lang/", " ".join(f"{c}:{len(b.encode()) // 1024}KB" for c, (_, b) in lang_files.items()))

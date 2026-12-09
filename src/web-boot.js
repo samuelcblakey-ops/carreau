@@ -1611,7 +1611,8 @@ async function installApp() {
   INSTALL.help = true; S.picker = false; render(); scrollTo({ top: 0, behavior: "smooth" });
 }
 if ("serviceWorker" in navigator && (location.protocol === "https:" || window.__CARREAU_TEST_SW)) {
-  addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(e => console.warn("Service worker not registered", e)));
+  // My game's own app (practice-app) has its own worker, scoped to /practice/; every other page registers the site's
+  addEventListener("load", () => (window.SN_APP === "mygame" ? navigator.serviceWorker.register("/practice/sw.js", { scope: "/practice/" }) : navigator.serviceWorker.register("sw.js")).catch(e => console.warn("Service worker not registered", e)));
 }
 
 function boot() {
