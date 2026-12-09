@@ -318,7 +318,20 @@ function fbStore() {
     },
     // Undo: the draw can be made again
     dropDraws(tid, ids) { return Promise.all(ids.map(id => track(deleteDoc(drawnRef(tid, id))))); },
-    updateMatch(tid, id, patch) { return track(updateDoc(doc(db, "tournaments", tid, "matches", id), clone(patch))); },
+    // a result (race-scores): a patch with ver (this phone's ver + 1) is sent with verAt = the server's clock, and the rules
+    // refuse it unless the server's game is still on the ver this phone saw. A refusal because another phone saved first
+    // rejects with code "score-conflict" (offline: S.onScoreConflict once the phone reconnects); anything else as before
+    updateMatch(tid, id, patch) {
+      const ref = doc(db, "tournaments", tid, "matches", id);
+      if (patch.ver == null) return track(updateDoc(ref, clone(patch)));
+      const conflict = async e => {
+        if (e?.code !== "permission-denied") return e;
+        try { const d = await getDocFromServer(ref); if (d.exists() && (d.data().ver || 0) >= patch.ver) return Object.assign(new Error("Another phone saved this game first."), { code: "score-conflict", tid, id, server: matchData(d), mine: clone(patch) }); } catch {}
+        return e;
+      };
+      const offline = e => conflict(e).then(r => { if (r.code === "score-conflict" && S.onScoreConflict) S.onScoreConflict(r); else toast("A change made offline couldn't be saved."); });
+      return track(updateDoc(ref, Object.assign(clone(patch), { verAt: serverTimestamp() })), offline).catch(async e => { throw await conflict(e); });
+    },
     // pistes (race-pistes): tournaments/{tid}/pistes/{courtId} = { mid, at }, the game that last took the piste. A piste is free
     // when its document is missing, or its game is finished, gone or no longer on it. takePiste gives game mid piste cid only if,
     // on the server, nobody else holds the piste and the game isn't finished or already on a piste (move: it may be on another
@@ -368,7 +381,8 @@ function fbStore() {
 // a field update for Firestore: a field that's gone is deleted
 const fieldPatch = p => Object.fromEntries(Object.entries(p).map(([k, v]) => [k, v === undefined ? deleteField() : clone(v)]));
 // matches as the app uses them: a proposal's server timestamp becomes milliseconds (an estimate until the server confirms it)
-const matchData = d => { const m = d.data({ serverTimestamps: "estimate" }); const at = m.proposal?.at; if (at && typeof at.toMillis === "function") m.proposal.at = at.toMillis(); return m; };
+const matchData = d => { const m = d.data({ serverTimestamps: "estimate" }); const at = m.proposal?.at; if (at && typeof at.toMillis === "function") m.proposal.at = at.toMillis();
+  if (m.verAt && typeof m.verAt.toMillis === "function") m.verAt = m.verAt.toMillis(); return m; }; // verAt: when a result was saved (race-scores)
 const isOwner = t => !!(AUTH.user && t && t.ownerUid === AUTH.user.uid);
 S.permFn = t => {
   if (!AUTH.user || !t) return { edit: false, score: false };
