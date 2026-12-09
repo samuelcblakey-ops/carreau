@@ -27,6 +27,9 @@ const { chromium } = require('playwright');
     const outs = async id => { location.hash = '#practice.' + id; await w(200); return qa('.pr-out li b').map(txt).join(','); };
     L.push(`guide shoot-ladder: outcomes ${await outs('shoot-ladder')}`);
     L.push(`guide shoot-jack: outcomes ${await outs('shoot-jack')}`);
+    // a carreau: the hit boule stops within 50 cm of where the target was (carreau-50cm)
+    location.hash = '#practice.carreau-hunt'; await w(200);
+    L.push(`carreau: ${txt(qa('.pr-out li')[0])} | set-up ${/50 cm out: a hit that stops inside the big one is a carreau\./.test(txt(q('.pr-steps li')))} | chart ${window.__carreau.PR_AREA_INFO.carreau.what}`);
     location.hash = '#practice.drag-back'; await w(200); L.push(`guide drag-back: wider pass line ${/50 cm, not 30/.test(txt(q('#pr-wide')) || '') && !!q('.pr-gn .pr-adv')}`);
     { const sc = () => txt(qa('.pr-guide h3').find(h => txt(h) === 'How to score')?.nextElementSibling);
       location.hash = '#practice.point-ladder'; await w(200); L.push(`guide point-ladder score: ${sc()}`);
