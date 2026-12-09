@@ -168,7 +168,7 @@ label.f,.fields>*{min-width:0}
 .pr-upd{font-size:13px;font-weight:400;color:var(--muted)}
 .pr-checking{display:flex;align-items:center;justify-content:center;gap:10px;min-height:176px;color:var(--muted);box-sizing:border-box}
 .pr-spin{display:inline-block;width:16px;height:16px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:pr-spin .8s linear infinite;vertical-align:-3px;margin-right:8px;opacity:.7}
-.pr-checking .pr-spin{margin:0}@keyframes pr-spin{to{transform:rotate(360deg)}}@media (prefers-reduced-motion:reduce){.pr-spin{animation-duration:2.4s}}.pr-gh{margin:6px 0 0;font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--ink)}
+.pr-failed{flex-direction:column;align-items:flex-start;justify-content:center;gap:10px;color:var(--ink)}.pr-failed p{margin:0}.pr-failed .pr-muted{overflow-wrap:anywhere}.pr-checking .pr-spin{margin:0}@keyframes pr-spin{to{transform:rotate(360deg)}}@media (prefers-reduced-motion:reduce){.pr-spin{animation-duration:2.4s}}.pr-gh{margin:6px 0 0;font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--ink)}
 .pr-card{display:flex;align-items:center;gap:12px;min-height:44px;color:var(--ink);text-decoration:none;border-left:4px solid var(--accent);-webkit-tap-highlight-color:transparent}.pr-card:hover,.pr-card:active{background:var(--surface-2)}
 .pr-card-b{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}.pr-card-n{font-size:17px}.pr-card-l{font-size:15px;line-height:1.4}.pr-go{flex:none;font-size:28px;line-height:1;color:var(--accent)}
 .pr-chips{display:flex;flex-wrap:wrap;gap:6px}.pill.pr-chip{background:var(--accent);color:var(--accent-ink)}.pill.pr-card-h{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.pr-adv{font-size:11px;vertical-align:middle;margin-left:4px;text-transform:uppercase;letter-spacing:.04em}.pr-chip-also{background:var(--surface-2);color:var(--ink);border:1px solid var(--line)}
@@ -5792,7 +5792,9 @@ function prLandingHtml(st) {
       <ol class="pr-loop">${loop.map(([t, l], i) => `<li><span class="pr-num" data-notr>${i + 1}</span><div><b>${t}</b><p>${l}</p></div></li>`).join("")}</ol><p class="pr-again">↻ and round again</p>
       <div class="pr-tip"><p><b>Your check-up.</b> Play The 30 about once a week. Because it never changes, its score out of 30 shows whether you're really improving.</p></div></section>
     <section class="stack pr-sec" id="pr-sessions"><h3 class="pr-h2">The sessions</h3>${prLibraryHtml("Every session explains what it trains, why it matters, how to set it up and how to score it.")}</section>
-    ${linked ? "" : `<section class="stack pr-sec" id="pr-get"><h3 class="pr-h2">Get started</h3>${st.loading ? `<div class="panel pr-checking" id="pr-checking"><span class="pr-spin" aria-hidden="true"></span><span>Checking…</span></div>` : st.on ? `${prCodeBoxHtml(st)}<p class="pr-small pr-muted">Player codes are given out by SN Pétanque while My game is being tested.</p>`
+    ${linked ? "" : `<section class="stack pr-sec" id="pr-get"><h3 class="pr-h2">Get started</h3>${st.loading && st.failed ? `<div class="panel stack pr-checking pr-failed" id="pr-failed"><p>Couldn't connect. Check your internet connection and reload.</p>
+        <div><button type="button" class="btn" data-act="pr-reload">Try again</button></div><p class="pr-small pr-muted" data-notr>${esc(st.failed)}</p></div>`
+      : st.loading ? `<div class="panel pr-checking" id="pr-checking"><span class="pr-spin" aria-hidden="true"></span><span>Checking…</span></div>` : st.on ? `${prCodeBoxHtml(st)}<p class="pr-small pr-muted">Player codes are given out by SN Pétanque while My game is being tested.</p>`
       : `<div class="panel" id="pr-off"><p>My game opens soon.</p></div>`}${mgInstallHtml(false)}</section>`}
     <section class="stack pr-sec" id="pr-faq"><h3 class="pr-h2">Questions</h3><dl class="pr-faq">${faq.map(([q, a]) => `<dt>${q}</dt><dd>${a}</dd>`).join("")}</dl></section>
   </div>`;
@@ -9623,6 +9625,7 @@ document.addEventListener("click", async e => {
     case "pr-more": S.prMore = (S.prMore || 10) + 10; practicePaint(); break;
     case "pr-unlink": await practiceUnlink(); break;
     case "pr-start-wait": S.prStartWait = a.dataset.id; practicePaint(); break;
+    case "pr-reload": location.reload(); break; // My game couldn't connect (practice-fast-start)
     case "pe-clear": pePage().q = ""; hofRedraw(); break;
     case "cal-open-entry": { const P = calPage(), e1 = calFind(a.dataset.id); P.open = a.dataset.id; S.calPageRemove = null; if (e1?.tid) delete P.comp[e1.tid]; calPaint(); document.querySelector(`#cal-${CSS.escape(a.dataset.id)} [data-act="cal-close-entry"]`)?.focus({ preventScroll: true }); break; }
     case "cal-close-entry": { const id = a.dataset.id, P = calPage(); P.open = null; S.calPageRemove = null; if (P.hl === id) P.hl = null; calPaint(); document.getElementById("cal-" + id)?.focus({ preventScroll: true }); break; }

@@ -44,6 +44,12 @@ const { chromium } = require('playwright');
     const h1 = q('#pr-entry').getBoundingClientRect().height;
     L.push(`get started filled: code box ${!!q('#pr-code')} | height ${Math.round(window.__h0)} → ${Math.round(h1)} | no jump ${Math.abs(h1 - window.__h0) <= 2}`); return L; });
 
+  // 1b. Firebase couldn't load (or no answer in 15 s): Get started says so, with Try again and the reason, instead of spinning for ever
+  await step(async () => { const q = s => document.querySelector(s), txt = e => e ? e.textContent.replace(/\s+/g, ' ').trim() : null, L = [];
+    held({ failed: 'load: test' }); await go('#practice.how'); await go('#practice');
+    L.push(`couldn't connect: ${txt(q('#pr-failed p'))} | try again ${!!q('#pr-failed [data-act="pr-reload"]')} | reason ${txt(q('#pr-failed .pr-muted'))} | spinner ${!!q('#pr-checking')}`);
+    answer({ loading: false, failed: '' }); await new Promise(r => setTimeout(r, 120));
+    L.push(`answer after all: code box ${!!q('#pr-code')}`); return L; });
   // 2. a guide: drawn at once; Start, tapped before the link is known, waits, then starts once the phone turns out linked
   await step(async () => { const q = s => document.querySelector(s), qa = s => [...document.querySelectorAll(s)], L = [];
     held({}); await go('#practice'); await go('#practice.point-ladder');

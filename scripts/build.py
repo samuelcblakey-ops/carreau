@@ -32,9 +32,10 @@ FB_LIBS = [("https://www.gstatic.com/firebasejs/{V}/firebase-app.js", "initializ
            ("./firebase-config.js", "firebaseConfig")]
 # Firebase is loaded with import() rather than static imports (practice-fast-start): a module script with static imports can't
 # run until every import has downloaded, so My game couldn't draw anything until then. FB_LIBS resolves once they're all in;
-# web-boot.js waits for it (the full site before its first render, as before; My game draws first and signs in after).
+# The config is asked for by its full address from the page's base (<base href="/"> on My game's and the event pages), so no
+# browser can look for it under /practice/. web-boot.js waits for it (the full site before its first render, as before; My game draws first and signs in after).
 imports = "let " + ", ".join(n for _, ns in FB_LIBS for n in ns.split(", ")) + ";\n"
-imports += "const FB_LIBS = Promise.all([" + ", ".join(f'import("{u.format(V=V)}")' for u, _ in FB_LIBS) + "]).then(m => { " + " ".join(f"({{ {ns} }} = m[{i}]);" for i, (_, ns) in enumerate(FB_LIBS)) + " });\n"
+imports += "const FB_LIBS = Promise.all([" + ", ".join(f'import("{u.format(V=V)}")' if u.startswith("http") else f'import(new URL("{u[2:]}", document.baseURI).href)' for u, _ in FB_LIBS) + "]).then(m => { " + " ".join(f"({{ {ns} }} = m[{i}]);" for i, (_, ns) in enumerate(FB_LIBS)) + " });\n"
 body = body.replace("<script>\n(() => {", '<script type="module">\n' + imports + "(() => {", 1)
 assert '<script type="module">' in body
 
