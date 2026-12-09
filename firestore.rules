@@ -160,7 +160,13 @@ service cloud.firestore {
       match /matches/{mid} {
         allow read: if notArchived(tid) || isAdmin();
         allow create: if (canScore(tid) && notArchived(tid)) || isAdmin();
-        allow update: if (canScore(tid) && notArchived(tid)) || isAdmin() || teamUpdate(tid);
+        // a result sent with verAt = the server's clock (race-scores) must be exactly one past the server's ver, so an older
+        // score (an offline phone's, or the second of two at once) can't silently overwrite a newer one. Writes without it
+        // (the live desk's running score, a phone still on an older version of the app) go through as before.
+        allow update: if (((canScore(tid) && notArchived(tid)) || isAdmin())
+                          && (request.resource.data.get('verAt', null) != request.time
+                              || request.resource.data.get('ver', 0) == resource.data.get('ver', 0) + 1))
+                      || teamUpdate(tid);
         allow delete: if (canEdit(tid) && notArchived(tid)) || isAdmin();
       }
 
