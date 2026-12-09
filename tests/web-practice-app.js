@@ -35,6 +35,59 @@ const { chromium } = require('playwright');
   log(`practice offline: opens ${await p.evaluate(() => !!document.querySelector('.pr-page') && document.querySelector('.brand-name .mg-name')?.textContent === 'My game')}`);
   await p.screenshot({ path: 'test-results/practice-app-offline-390.png' });
   await c.setOffline(false);
+  // My game opens fast (practice-fast-start), in a fresh browser without the workers so every request shows
+  {
+    const c2 = await b.newContext({ viewport: { width: 390, height: 844 } });
+    // the page's main script marks itself (it sets window.__carreau on the built site); kept across the redirect
+    await c2.addInitScript(() => { window.__CARREAU_EMULATOR = true; let v;
+      Object.defineProperty(window, '__carreau', { configurable: true, get: () => v, set: x => { v = x; sessionStorage.setItem('ran', (sessionStorage.getItem('ran') || '') + ' ' + location.pathname); } }); });
+    const q = await c2.newPage(); q.on('pageerror', e => errs.push(e.message));
+    const reqs = []; q.on('request', r => reqs.push({ url: r.url(), body: (() => { try { return decodeURIComponent((r.postData() || '').replace(/\+/g, ' ')); } catch { return r.postData() || ''; } })() }));
+    const google = () => reqs.filter(r => /apis\.google\.com/.test(r.url)).length, iframe = () => reqs.filter(r => /\/__\/auth\/iframe|\/emulator\/auth\/iframe/.test(r.url)).length;
+    const comps = () => reqs.some(r => /firestore/i.test(r.url) && /"tournaments"/.test(r.body));
+    // an old link: the full site's page jumps before its main script runs
+    await q.goto(base + '#practice'); await w(3000);
+    const ran = (await q.evaluate(() => sessionStorage.getItem('ran') || '')).trim().split(' ');
+    log(`full site #practice: redirected before app script ${new URL(q.url()).pathname === '/practice/' && !ran.includes('/')} | at ${new URL(q.url()).pathname}${new URL(q.url()).hash}`);
+    log(`app mode: requests to apis.google.com ${google()} | auth iframe ${iframe()} | competitions listener ${comps()}`);
+    const appUid = await q.evaluate(() => window.__testUid?.());
+    // the full site, for comparison: its competitions listener, and the same anonymous user
+    reqs.length = 0; await q.goto(base); await w(3500);
+    log(`(full site: competitions listener ${comps()})`);
+    log(`app mode: same anonymous user as the full site ${!!appUid && appUid === await q.evaluate(() => window.__testUid?.())}`);
+    // the admin on the full site still signs in with Google (Auth there keeps the sign-in helper)
+    const AD = await (await b.newContext()).newPage(); await AD.addInitScript(() => { window.__CARREAU_EMULATOR = true; });
+    await AD.goto(base); await w(2500);
+    const g = await AD.evaluate(() => window.__testGoogle('samuelcblakey@gmail.com').then(c => !c.user.isAnonymous && c.user.email === 'samuelcblakey@gmail.com', e => 'failed ' + e.code));
+    log(`admin on the full site: Google sign-in still works ${g}`);
+    // a linked phone with its hub's copy: its link, the profile and the sessions are asked for together
+    const code = 'FAST' + Math.random().toString(36).slice(2, 8).toUpperCase().replace(/[^A-Z0-9]/g, 'X'), pid = 'pfast' + Date.now();
+    const wasOn = await AD.evaluate(() => window.__testRaw.get('config/site').then(d => d?.practice === true));
+    await AD.evaluate(() => window.__testSetSite({ practice: true }));
+    await AD.evaluate(([code, pid]) => window.__testRaw.batch([['set', 'playercodes/' + code, { id: pid, name: 'Fast Player', at: Date.now(), revoked: false }], ['set', 'players/' + pid, { name: 'Fast Player', at: Date.now() }]]), [code, pid]);
+    await q.goto(base + 'practice/#practice'); await w(3000);
+    await q.evaluate(code => window.__carreau.S.practice.link(code).then(() => window.__carreau.S.practicePaint()), code); await w(2500);
+    const kept = await q.evaluate(() => { try { return JSON.parse(localStorage.getItem('mygame-hub')); } catch { return null; } });
+    await q.reload(); await w(3500);
+    const rd = await q.evaluate(() => window.__mgReads || []), firstEnd = Math.min(...rd.filter(x => x[1] === 'end').map(x => x[2]));
+    const started = k => rd.some(x => x[0] === k && x[1] === 'start' && x[2] < firstEnd);
+    log(`linked with cache: playerdev, players and sessions requested together ${!!kept && kept.pid === pid && started('playerdev') && started('players') && started('sessions') && !rd.some(x => x[0] === 'playercodes')}`);
+    log(`(reads: ${rd.map(x => x[0] + ' ' + x[1]).join(', ')} | hub ${await q.evaluate(() => document.querySelector('.pr-hello')?.textContent.trim())})`);
+    await q.screenshot({ path: 'test-results/practice-fast-web-hub.png' });
+    await AD.evaluate(on => window.__testSetSite({ practice: on }), wasOn); // the switch back as it was (web tests share the emulators)
+    await c2.close();
+    // Firebase held back 4 s: My game's landing page is drawn without it (Get started waits), the full site waits as before
+    const c3 = await b.newContext({ viewport: { width: 390, height: 844 } }); await c3.addInitScript(() => { window.__CARREAU_EMULATOR = true; });
+    await c3.route(/\/fb\/firebase-|gstatic\.com\/firebasejs\//, async r => { await w(4000); await r.continue(); });
+    const h = await c3.newPage(); h.on('pageerror', e => errs.push(e.message));
+    await h.goto(base + 'practice/'); await w(1500);
+    const early = await h.evaluate(() => [!!document.querySelector('#pr-landing .pr-h1'), document.querySelector('#pr-get .panel')?.textContent.trim(), /Loading competitions/.test(document.querySelector('main').textContent)]);
+    await w(5000); const late = await h.evaluate(() => !!document.querySelector('#pr-entry, #pr-off'));
+    log(`before Firebase: landing ${early[0]} | Get started ${early[1]} | loading competitions ${early[2]} | then filled ${late}`);
+    await h.goto(base); await w(1500);
+    log(`(full site before Firebase: ${await h.evaluate(() => document.querySelector('main').textContent.trim())})`);
+    await c3.close();
+  }
   log('errs', JSON.stringify(errs.filter(e => !/net::|Failed to fetch|offline|Could not reach/i.test(e))));
   await b.close();
 })();
