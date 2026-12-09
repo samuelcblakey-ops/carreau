@@ -1590,8 +1590,11 @@ const isStandalone = () => matchMedia("(display-mode: standalone)").matches || n
 const isIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 const canInstall = () => !isStandalone() && (!!INSTALL.prompt || isIOS());
 const installDismissed = () => { try { return localStorage.getItem("carreau-install-dismissed") === "1"; } catch { return false; } };
-window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); INSTALL.prompt = e; render(); });
-window.addEventListener("appinstalled", () => { INSTALL.prompt = null; render(); toast("SN Pétanque is on your home screen."); });
+// My game's own app (practice-install) has its own card for this, in the page; the site's prompt never shows there
+if (window.SN_APP !== "mygame") {
+  window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); INSTALL.prompt = e; render(); });
+  window.addEventListener("appinstalled", () => { INSTALL.prompt = null; render(); toast("SN Pétanque is on your home screen."); });
+}
 function installHelp() {
   return `<div class="stack" style="gap:6px"><b>Add SN Pétanque to your home screen</b>
     <ol class="small" style="margin:0;padding-left:20px"><li>In Safari, tap the <b>Share</b> button (the square with an arrow, at the bottom or top of the screen).</li>
