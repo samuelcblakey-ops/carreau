@@ -1,6 +1,6 @@
 # One game per piste, even when two organisers finish games at once
 
-- **Status:** needs answers (see Open questions)
+- **Status:** ready to build
 - **Size:** one pull request.
 - **Touches:** `assignCourts` in src/carreau.html (and the court write in the "save-final" undo in `modalAction`), plus a new check in `watchMatches`; `deleteTournament` in the Firestore store in src/web-boot.js; a new `match /pistes/{cid}` block inside `match /tournaments/{tid}` in firestore.rules; new `tests/web-race-pistes.js`.
 - **Depends on:** specs/race-draw-once.md merged first (both change firestore.rules and `deleteTournament`).
@@ -66,6 +66,6 @@ Also run `app-quick-score.js` and `app-busy-day.js`. They must still pass.
 - Rules change: this goes live on merge. The rules lines in the acceptance checks cover both what's allowed and what's denied.
 - Screenshots: Draw & results on both phones after each part, at 390 px and on desktop.
 
-## Open questions
+## Decided (Sam, 6 Nov 2026)
 
-1. After an offline phone reconnects and two games share a piste, should the app move the later game to a free piste on its own and tell the organisers (what this spec says), or only warn the organisers and let them choose? Either way, both games' players were already sent to that piste, so someone has to walk over and tell one game to move.
+1. After an offline phone reconnects and two games share a piste, the app moves the later game to a free piste on its own (or back to waiting if none is free) and tells the organisers with the toast above. It doesn't wait for an organiser to choose. Someone still has to walk over and tell that game to move, which is why the toast names the game and the new piste.

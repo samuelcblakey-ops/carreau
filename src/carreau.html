@@ -1684,6 +1684,14 @@ Object.assign(LANG_TEXT.de, {"Another phone just recorded this mène.": "Ein and
 Object.assign(LANG_TEXT.nl, {"Another phone just recorded this mène.": "Een andere telefoon heeft deze mène net ingevoerd."});
 Object.assign(LANG_TEXT.pt, {"Another phone just recorded this mène.": "Outro telemóvel acabou de registar esta mão."});
 Object.assign(LANG_TEXT.th, {"Another phone just recorded this mène.": "โทรศัพท์อีกเครื่องเพิ่งบันทึกเอนด์นี้แล้ว"});
+// a draw made on two phones at once: the second is refused (race-draw-once)
+Object.assign(FR_TEXT, {"{x} was already drawn on another phone.": "{1} : le tirage a déjà été fait sur un autre téléphone.", "A change made offline couldn't be saved.": "Une modification faite hors ligne n'a pas pu être enregistrée."});
+Object.assign(LANG_TEXT.es, {"{x} was already drawn on another phone.": "{1}: el sorteo ya se hizo en otro teléfono.", "A change made offline couldn't be saved.": "Un cambio hecho sin conexión no se pudo guardar."});
+Object.assign(LANG_TEXT.it, {"{x} was already drawn on another phone.": "{1}: il sorteggio è già stato fatto su un altro telefono.", "A change made offline couldn't be saved.": "Una modifica fatta offline non è stata salvata."});
+Object.assign(LANG_TEXT.de, {"{x} was already drawn on another phone.": "{1} wurde schon auf einem anderen Handy ausgelost.", "A change made offline couldn't be saved.": "Eine offline gemachte Änderung konnte nicht gespeichert werden."});
+Object.assign(LANG_TEXT.nl, {"{x} was already drawn on another phone.": "{1} is al op een andere telefoon geloot.", "A change made offline couldn't be saved.": "Een wijziging die offline is gemaakt, kon niet worden opgeslagen."});
+Object.assign(LANG_TEXT.pt, {"{x} was already drawn on another phone.": "{1}: o sorteio já foi feito noutro telemóvel.", "A change made offline couldn't be saved.": "Uma alteração feita offline não pôde ser guardada."});
+Object.assign(LANG_TEXT.th, {"{x} was already drawn on another phone.": "{1} จับสลากไปแล้วบนโทรศัพท์อีกเครื่อง", "A change made offline couldn't be saved.": "บันทึกการเปลี่ยนแปลงที่ทำขณะออฟไลน์ไม่ได้"});
 // time limit: how many mènes follow it (timeExtra)
 Object.assign(FR_TEXT, {"When time is up": "Quand le temps est écoulé", "+1 mène": "1 mène de plus", "+2 mènes": "2 mènes de plus", "Players finish the mène in progress and play one more. If it's still level, they play one extra mène.": "Les joueurs terminent la mène en cours et en jouent une de plus. En cas d'égalité, ils jouent une mène supplémentaire.", "Players finish the mène in progress and play two more. If it's still level, they play one extra mène.": "Les joueurs terminent la mène en cours et en jouent deux de plus. En cas d'égalité, ils jouent une mène supplémentaire.", "Ended on time: enter the score once the extra mènes are played. If it's still level, play one more mène first.": "Arrêtée au temps : saisissez le score une fois les mènes supplémentaires jouées. En cas d'égalité, jouez d'abord une mène de plus.", "Level when time ran out: play one more mène, then enter the score.": "Égalité à la fin du temps : jouez une mène de plus, puis saisissez le score."});
 Object.assign(LANG_TEXT.es, {"When time is up": "Cuando se acabe el tiempo", "+1 mène": "+1 mano", "+2 mènes": "+2 manos", "Players finish the mène in progress and play one more. If it's still level, they play one extra mène.": "Los jugadores terminan la mano en curso y juegan una más. Si sigue el empate, juegan una mano extra.", "Players finish the mène in progress and play two more. If it's still level, they play one extra mène.": "Los jugadores terminan la mano en curso y juegan dos más. Si sigue el empate, juegan una mano extra.", "Ended on time: enter the score once the extra mènes are played. If it's still level, play one more mène first.": "Terminada por tiempo: introduce el resultado cuando se hayan jugado las manos extra. Si sigue el empate, juega antes una mano más.", "Level when time ran out: play one more mène, then enter the score.": "Empate al acabar el tiempo: juega una mano más y luego introduce el resultado."});
@@ -3445,7 +3453,8 @@ async function startKnockouts() {
     if ((T().brackets || []).some(b => b.id === bid)) continue;
     const poolOf = Object.fromEntries(ents.map(e => [e.id, e.pool]));
     const res = createBracket(T(), bid, br.name, ents.map(e => e.id), { random: plan.seeding === "random", third: br.third, groupOf: isGroups(t) && plan.seeding !== "random" ? id => poolOf[id] : null });
-    await addDraw(res); made.push(br.name);
+    if (!(await addDraw(res))) return; // already drawn on another phone (its toast is showing)
+    made.push(br.name);
   }
   toast(made.length ? `Drawn: ${made.join(", ")}.` : "No knockout has at least 2 teams. Check the ranges.");
 }
@@ -3488,12 +3497,13 @@ async function saveT(t) {
   if (base) await S.store.updateTournament(t.id, changedFields(base, t)); else await S.store.setTournament(t);
 }
 // games (and, for a draw, the competition) in one write where the store can (the website: a batch), so no screen ever shows part of a round
-async function writeMatches(list, t) {
+// draws: the draws being made ([{ id, label }]); the website claims them in the same batch (race-draw-once)
+async function writeMatches(list, t, draws) {
   list.forEach(m => S.matches[m.id] = m);
   if (S.store.setMatches && !t?._new) {
     let patch = null;
     if (t) { const base = fieldBase(t); t.updated = Date.now(); if (base) patch = changedFields(base, t); S.tournaments[t.id] = t; render(); }
-    return S.store.setMatches(S.tid, list, t, patch);
+    return S.store.setMatches(S.tid, list, t, patch, draws);
   }
   const games = (async () => { for (let i = 0; i < list.length; i += 20) await Promise.all(list.slice(i, i + 20).map(m => S.store.setMatch(S.tid, m))); })();
   await Promise.all([games, t && saveT(t)]);
@@ -3504,12 +3514,18 @@ async function assignCourts() {
   for (const p of plan) { const at = Date.now(); S.matches[p.id] && Object.assign(S.matches[p.id], { court: p.court, courtAt: at }); await S.store.updateMatch(S.tid, p.id, { court: p.court, courtAt: at }); }
   return plan.length;
 }
-// one tap draws one round: S.drawing stays set until the draw has saved, and a second draw meanwhile does nothing
+// one tap draws one round: S.drawing stays set until the draw has saved, and a second draw meanwhile does nothing.
+// On the website a draw can only be made once: if another organiser's phone drew it first, nothing of this one is saved
+// and the other phone's round shows here (race-draw-once). Resolves true once the draw is saved.
+const drawnElsewhere = d => toast(`${d.label} was already drawn on another phone.`);
 async function addDraw(res) {
-  if (S.drawing) return;
-  if (res.error) { toast(res.error); return; }
+  if (S.drawing) return false;
+  if (res.error) { toast(res.error); return false; }
   S.drawing = true;
   try {
+  const draws = (res.draws || [res.draw]).map(d => ({ id: d.id, label: d.label }));
+  const taken = S.store.drawTaken ? await S.store.drawTaken(S.tid, draws) : null;
+  if (taken) { drawnElsewhere(taken); return false; }
   S.selfDraw = true;
   const t = clone(T());
   const all = [...MS().map(clone), ...res.matches];
@@ -3520,8 +3536,10 @@ async function addDraw(res) {
   if (res.clubFixAdd) { t.clubFix = [...clubFixtures(t), ...res.clubFixAdd]; t.clubSched = []; t.clubDays = Math.max(t.clubDays || 0, ...res.clubFixAdd.map(f => f.day)); }
   if (res.bracket) t.brackets = [...(t.brackets || []), res.bracket];
   // the games and the competition together, so this screen (and every other one) goes from no round to the whole round in one step
-  await writeMatches(res.matches, t);
+  try { await writeMatches(res.matches, t, draws); }
+  catch (e) { if (e?.code !== "already-drawn") throw e; drawnElsewhere(e.draw); return false; }
   toast(res.note || `${res.draw.label} drawn.`);
+  return true;
   } finally { S.drawing = false; }
 }
 async function undoDraw(did) {
@@ -3535,6 +3553,8 @@ async function undoDraw(did) {
   if (did === "CL2") { t.clubFix = clubFixtures(t).filter(f => !f.d2); t.clubSched = []; t.clubDays = Math.max(1, ...t.clubFix.map(f => f.day)); }
   t.brackets = (t.brackets || []).filter(b => b.id !== did);
   await saveT(t);
+  // the claim goes last, once the games are gone and the competition no longer lists the draw (race-draw-once)
+  await S.store.dropDraws?.(S.tid, [did]);
   await assignCourts();
   toast("Draw removed.");
 }
@@ -9761,7 +9781,7 @@ render();
 boot();
 /* @@BOOT-END */
 // expose internals for testing in local mode only
-if (!window.claude || window.__testHook) window.__carreau = { S, tr, PRACTICE: PR_SESSIONS, prKind, PRACTICE_GROUND, prChartSvg, prSampleAreas, prAreas, prAreaDetail, PRACTICE_LEVELS, prBoules, prMakeRounds, prInsights, pickScores, trAs, koEntrants, getPlan, applyCompTheme, liveCols, contrastOf, matchContext, assignCourts, parseLiveHash, applyLiveHash, liveOf, liveCtx, newStream, liveStats, sideBoules, genSnake, render, overrideAllowed, shootRanking, shotTotal, archiveCompetition, hofResult, hofEntry, hofSig, hofDefaultCountry, hofCountryName, hofPage, startWatching, watchMatches, renderSoon, applyProposals, toast, esc, clone, startKnockouts, savePlan, getPlan, drawSwissRound, drawMeleeRound, genRoundRobin, drawPools, createBracket, consolanteEntrants, recordResult, addDraw, MS, T, pisteRuns, ownSwissRound, ownBracket, ownLines, ownTeams, ownFind, saveShootTotal, drawShootQualifying, saveT, activeIds, entName, sysOf, calQueue, calEntState, calPlacesLine, csvText, calIcs, calMapsUrl };
+if (!window.claude || window.__testHook) window.__carreau = { S, tr, PRACTICE: PR_SESSIONS, prKind, PRACTICE_GROUND, prChartSvg, prSampleAreas, prAreas, prAreaDetail, PRACTICE_LEVELS, prBoules, prMakeRounds, prInsights, pickScores, trAs, koEntrants, getPlan, applyCompTheme, liveCols, contrastOf, matchContext, assignCourts, parseLiveHash, applyLiveHash, liveOf, liveCtx, newStream, liveStats, sideBoules, genSnake, render, overrideAllowed, shootRanking, shotTotal, archiveCompetition, hofResult, hofEntry, hofSig, hofDefaultCountry, hofCountryName, hofPage, startWatching, watchMatches, renderSoon, applyProposals, toast, esc, clone, startKnockouts, undoDraw, savePlan, getPlan, drawSwissRound, drawMeleeRound, genRoundRobin, drawPools, createBracket, consolanteEntrants, recordResult, addDraw, MS, T, pisteRuns, ownSwissRound, ownBracket, ownLines, ownTeams, ownFind, saveShootTotal, drawShootQualifying, saveT, activeIds, entName, sysOf, calQueue, calEntState, calPlacesLine, csvText, calIcs, calMapsUrl };
 if (window.__carreau) Object.assign(window.__carreau, { PR_SCENES });
 if (window.__carreau) Object.assign(window.__carreau, { hubRead, prState, prSaveRun }); // the hub's copy (practice-fast-start)
 if (window.__carreau) Object.assign(window.__carreau, { prResult, prRule, prScore, prTotal, prMax, prDoc }); // pass or fail (practice-pass-fail)
