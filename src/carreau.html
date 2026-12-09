@@ -3472,9 +3472,69 @@ function changedFields(base, t) {
 }
 // the field update needs the copy this change was made from: every caller passes a clone, so S.tournaments still holds it here
 const fieldBase = t => { const base = S.tournaments[t.id]; return S.store.updateTournament && !t._new && base && base !== t ? base : null; };
+// Three-way merge of one change onto the server's latest copy (race-comp-merge), so two organisers changing the same list at
+// once (two check-ins, a new team and a withdrawal) both keep their change. base: the copy the change was made from; mine:
+// the phone's new copy; server: the latest copy on the server. Gives the fields to write (a field that's gone: undefined).
+// Lists of objects with an id (teams, players, courts, pools, draws, brackets, clubs, clubFix…) merge item by item from the
+// server's list; anything else is this phone's value when it changed. The same team changed on both phones: the last wins.
+const idList = v => Array.isArray(v) && v.every(x => x && typeof x === "object" && !Array.isArray(x) && x.id != null);
+const sameJ = (x, y) => JSON.stringify(x) === JSON.stringify(y);
+function mergeById(base, mine, server) {
+  const bm = new Map(base.map(x => [x.id, x])), mm = new Map(mine.map(x => [x.id, x]));
+  // removed here, then this phone's property changes on items still on the server
+  let out = server.filter(x => !(bm.has(x.id) && !mm.has(x.id))).map(x => {
+    const bx = bm.get(x.id), mx = mm.get(x.id); if (!bx || !mx || sameJ(bx, mx)) return x;
+    const y = Object.assign({}, x);
+    for (const k of new Set([...Object.keys(bx), ...Object.keys(mx)])) if (!sameJ(bx[k], mx[k])) { if (k in mx) y[k] = mx[k]; else delete y[k]; }
+    return y;
+  });
+  // added here: placed after the item before it on this phone (at the start if none)
+  mine.forEach((x, i) => {
+    if (bm.has(x.id) || out.some(o => o.id === x.id)) return;
+    let at = 0; for (let j = i - 1; j >= 0; j--) { const k = out.findIndex(o => o.id === mine[j].id); if (k > -1) { at = k + 1; break; } }
+    out.splice(at, 0, x);
+  });
+  // moved here (same items, new order): this phone's order, anything only on the server after it
+  const common = mine.filter(x => bm.has(x.id)).map(x => x.id), was = base.filter(x => mm.has(x.id)).map(x => x.id);
+  if (!sameJ(common, was)) { const pos = new Map(mine.map((x, i) => [x.id, i])); out = out.map((x, i) => [x, pos.has(x.id) ? pos.get(x.id) : mine.length + i]).sort((a, b) => a[1] - b[1]).map(a => a[0]); }
+  return out;
+}
+function mergeComp(base, mine, server) {
+  const p = {};
+  for (const k of new Set([...Object.keys(base), ...Object.keys(mine)])) {
+    if (k === "_new" || k === "updated" || sameJ(base[k], mine[k])) continue;
+    p[k] = !(k in mine) ? undefined : idList(base[k]) && idList(mine[k]) && idList(server[k]) ? mergeById(base[k], mine[k], server[k]) : mine[k];
+  }
+  p.updated = mine.updated; return p;
+}
+// changes still on their way to the server (the website's merge waits for the server): a copy of the competition arriving
+// meanwhile gets them laid on top, so a check-in never blinks off the screen while it saves. A saved change stays laid on
+// until a copy that already has it arrives (or 5 s at most, then the server's latest copy shows as it is).
+const PENDING = {}, SERVER_COPY = {};
+const canonJ = v => JSON.stringify(v, (k, x) => x && typeof x === "object" && !Array.isArray(x) ? Object.fromEntries(Object.keys(x).sort().map(y => [y, x[y]])) : x);
+function withPending(t) {
+  if (!t?.id) return t; SERVER_COPY[t.id] = t;
+  let ps = PENDING[t.id]; if (!ps?.length) return t;
+  // a saved change this copy already has needs nothing more
+  ps = PENDING[t.id] = ps.filter(j => !j.saved || Object.entries(mergeComp(j.base, j.mine, t)).some(([k, v]) => k !== "updated" && canonJ(v) !== canonJ(t[k])));
+  let x = t; for (const { base, mine } of ps) { const p = mergeComp(base, mine, x); x = Object.assign({}, x, p); Object.keys(p).forEach(k => p[k] === undefined && delete x[k]); }
+  return x;
+}
+const dropPending = (tid, job) => { PENDING[tid] = (PENDING[tid] || []).filter(j => j !== job); };
 async function saveT(t) {
   const base = fieldBase(t); t.updated = Date.now(); S.tournaments[t.id] = t; render();
-  if (base) await S.store.updateTournament(t.id, changedFields(base, t)); else await S.store.setTournament(t);
+  if (!base) { await S.store.setTournament(t); return; }
+  // online: merged onto the server's latest copy; offline, or no answer from the server: the changed fields as they are
+  if (S.store.mergeTournament && navigator.onLine !== false) {
+    const tid = t.id, job = { base, mine: t }; (PENDING[tid] = PENDING[tid] || []).push(job);
+    try { await S.store.mergeTournament(tid, server => mergeComp(base, t, server)); }
+    catch (e) { dropPending(tid, job); if (!["unavailable", "aborted", "deadline-exceeded"].includes(e?.code)) throw e; await S.store.updateTournament(tid, changedFields(base, t)); return; }
+    job.saved = true;
+    setTimeout(() => { if (!(PENDING[tid] || []).includes(job)) return; dropPending(tid, job);
+      if (SERVER_COPY[tid] && S.tournaments[tid]) { S.tournaments[tid] = withPending(SERVER_COPY[tid]); renderSoon(); } }, 5000);
+    return;
+  }
+  await S.store.updateTournament(t.id, changedFields(base, t));
 }
 // games (and, for a draw, the competition) in one write where the store can (the website: a batch), so no screen ever shows part of a round
 async function writeMatches(list, t) {
@@ -9676,7 +9736,7 @@ S.roleKnown = S.roleKnown || (() => true);
 function startWatching() {
   S.store.watchTournaments((list, meta) => {
     const firstLoad = !S.loaded;
-    S.tournaments = {}; list.filter(t => !t.archived || S.canSeeArchived()).forEach(t => S.tournaments[t.id] = t);
+    S.tournaments = {}; list.filter(t => !t.archived || S.canSeeArchived()).forEach(t => S.tournaments[t.id] = withPending(t));
     S.loaded = true;
     // on load (or when the open competition goes away): the newest of this person's own competitions (not a half-written
     // one still waiting on the server); none → the start screen
@@ -9709,7 +9769,7 @@ render();
 boot();
 /* @@BOOT-END */
 // expose internals for testing in local mode only
-if (!window.claude || window.__testHook) window.__carreau = { S, tr, PRACTICE: PR_SESSIONS, prKind, PRACTICE_GROUND, prChartSvg, prSampleAreas, prAreas, prAreaDetail, PRACTICE_LEVELS, prBoules, prMakeRounds, prInsights, pickScores, trAs, koEntrants, getPlan, applyCompTheme, liveCols, contrastOf, matchContext, assignCourts, parseLiveHash, applyLiveHash, liveOf, liveCtx, newStream, liveStats, sideBoules, genSnake, render, overrideAllowed, shootRanking, shotTotal, archiveCompetition, hofResult, hofEntry, hofSig, hofDefaultCountry, hofCountryName, hofPage, startWatching, watchMatches, renderSoon, applyProposals, toast, esc, clone, startKnockouts, savePlan, getPlan, drawSwissRound, drawMeleeRound, genRoundRobin, drawPools, createBracket, consolanteEntrants, recordResult, addDraw, MS, T, pisteRuns, ownSwissRound, ownBracket, ownLines, ownTeams, ownFind, saveShootTotal, drawShootQualifying, saveT, activeIds, entName, sysOf, calQueue, calEntState, calPlacesLine, csvText, calIcs, calMapsUrl };
+if (!window.claude || window.__testHook) window.__carreau = { S, tr, PRACTICE: PR_SESSIONS, prKind, PRACTICE_GROUND, prChartSvg, prSampleAreas, prAreas, prAreaDetail, PRACTICE_LEVELS, prBoules, prMakeRounds, prInsights, pickScores, trAs, koEntrants, getPlan, applyCompTheme, liveCols, contrastOf, matchContext, assignCourts, parseLiveHash, applyLiveHash, liveOf, liveCtx, newStream, liveStats, sideBoules, genSnake, render, overrideAllowed, shootRanking, shotTotal, archiveCompetition, hofResult, hofEntry, hofSig, hofDefaultCountry, hofCountryName, hofPage, startWatching, watchMatches, renderSoon, applyProposals, toast, esc, clone, startKnockouts, mergeComp, savePlan, getPlan, drawSwissRound, drawMeleeRound, genRoundRobin, drawPools, createBracket, consolanteEntrants, recordResult, addDraw, MS, T, pisteRuns, ownSwissRound, ownBracket, ownLines, ownTeams, ownFind, saveShootTotal, drawShootQualifying, saveT, activeIds, entName, sysOf, calQueue, calEntState, calPlacesLine, csvText, calIcs, calMapsUrl };
 if (window.__carreau) Object.assign(window.__carreau, { PR_SCENES });
 if (window.__carreau) Object.assign(window.__carreau, { prResult, prRule, prScore, prTotal, prMax, prDoc }); // pass or fail (practice-pass-fail)
 if (window.__carreau) Object.assign(window.__carreau, { PRACTICE_STAGES }); // how sure each area is (practice-chart-confidence)
