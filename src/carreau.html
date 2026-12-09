@@ -164,7 +164,11 @@ label.f,.fields>*{min-width:0}
 .pk-row .pk-name,.pk-row .pk-src{flex:2 1 180px}.pk-close{flex:3 1 250px;min-width:0;display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600;color:var(--muted)}
 .pk-close>span{text-transform:uppercase;letter-spacing:.06em;font-size:11px}.pk-close .row{flex-wrap:wrap!important}.pk-close input[type=date]{flex:1 1 150px;min-width:0}.pk-close input[type=time]{flex:1 1 110px;min-width:0}
 .pick-page .btn,#pick-setup .btn{min-height:44px}
-.pr-lead{margin:0;font-size:16px;line-height:1.45;color:var(--ink)}.pr-hello{margin:0}.pr-gh{margin:6px 0 0;font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--ink)}
+.pr-lead{margin:0;font-size:16px;line-height:1.45;color:var(--ink)}.pr-hello{margin:0}
+.pr-upd{font-size:13px;font-weight:400;color:var(--muted)}
+.pr-checking{display:flex;align-items:center;justify-content:center;gap:10px;min-height:176px;color:var(--muted);box-sizing:border-box}
+.pr-spin{display:inline-block;width:16px;height:16px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:pr-spin .8s linear infinite;vertical-align:-3px;margin-right:8px;opacity:.7}
+.pr-checking .pr-spin{margin:0}@keyframes pr-spin{to{transform:rotate(360deg)}}@media (prefers-reduced-motion:reduce){.pr-spin{animation-duration:2.4s}}.pr-gh{margin:6px 0 0;font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--ink)}
 .pr-card{display:flex;align-items:center;gap:12px;min-height:44px;color:var(--ink);text-decoration:none;border-left:4px solid var(--accent);-webkit-tap-highlight-color:transparent}.pr-card:hover,.pr-card:active{background:var(--surface-2)}
 .pr-card-b{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}.pr-card-n{font-size:17px}.pr-card-l{font-size:15px;line-height:1.4}.pr-go{flex:none;font-size:28px;line-height:1;color:var(--accent)}
 .pr-chips{display:flex;flex-wrap:wrap;gap:6px}.pill.pr-chip{background:var(--accent);color:var(--accent-ink)}.pill.pr-card-h{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.pr-adv{font-size:11px;vertical-align:middle;margin-left:4px;text-transform:uppercase;letter-spacing:.04em}.pr-chip-also{background:var(--surface-2);color:var(--ink);border:1px solid var(--line)}
@@ -1944,6 +1948,13 @@ Object.assign(LANG_TEXT.de, {"Ground":"Boden","Easy":"Leicht","Medium":"Mittel",
 Object.assign(LANG_TEXT.nl, {"Ground":"Ondergrond","Easy":"Makkelijk","Medium":"Gemiddeld","Hard":"Moeilijk","Flat: you can drop short":"Vlak: je kunt kort laten neerkomen","Some stones: dropping short is a gamble":"Wat stenen: kort neerkomen is een gok","Tough: boule to boule only":"Lastig: alleen boule op boule","Flat: you can roll it":"Vlak: je kunt rollen","Some stones: rolling is a gamble":"Wat stenen: rollen is een gok","Tough: you have to lob":"Lastig: je moet hoog werpen","Flat: roll it or drop short":"Vlak: rol of laat kort neerkomen","Some stones: rolling or dropping short is a gamble":"Wat stenen: rollen of kort neerkomen is een gok","Tough: lob it, or hit boule to boule":"Lastig: hoog werpen, of boule op boule schieten","Pick the ground first.":"Kies eerst de ondergrond.","Easy ground":"Makkelijke ondergrond","Medium ground: your passes count {n}% more on your chart.":"Gemiddelde ondergrond: je geslaagde boules tellen {1}% meer op je grafiek.","Hard ground: your passes count {n}% more on your chart.":"Moeilijke ondergrond: je geslaagde boules tellen {1}% meer op je grafiek.","By ground: {x}":"Per ondergrond: {1}","On easy ground, your best shot today: {x}.":"Op makkelijke ondergrond, je beste schot vandaag: {1}.","On medium ground, your best shot today: {x}.":"Op gemiddelde ondergrond, je beste schot vandaag: {1}.","On hard ground, your best shot today: {x}.":"Op moeilijke ondergrond, je beste schot vandaag: {1}."}); // ground (practice-ground)
 Object.assign(LANG_TEXT.pt, {"Ground":"Terreno","Easy":"Fácil","Medium":"Médio","Hard":"Difícil","Flat: you can drop short":"Plano: pode atirar curto","Some stones: dropping short is a gamble":"Algumas pedras: atirar curto é arriscado","Tough: boule to boule only":"Duro: só bola a bola","Flat: you can roll it":"Plano: pode rolar","Some stones: rolling is a gamble":"Algumas pedras: rolar é arriscado","Tough: you have to lob":"Duro: tem de jogar alto","Flat: roll it or drop short":"Plano: role ou atire curto","Some stones: rolling or dropping short is a gamble":"Algumas pedras: rolar ou atirar curto é arriscado","Tough: lob it, or hit boule to boule":"Duro: jogue alto, ou atire bola a bola","Pick the ground first.":"Escolha primeiro o terreno.","Easy ground":"Terreno fácil","Medium ground: your passes count {n}% more on your chart.":"Terreno médio: as suas bolas certas contam mais {1}% no seu gráfico.","Hard ground: your passes count {n}% more on your chart.":"Terreno difícil: as suas bolas certas contam mais {1}% no seu gráfico.","By ground: {x}":"Por terreno: {1}","On easy ground, your best shot today: {x}.":"Em terreno fácil, o seu melhor tiro hoje: {1}.","On medium ground, your best shot today: {x}.":"Em terreno médio, o seu melhor tiro hoje: {1}.","On hard ground, your best shot today: {x}.":"Em terreno difícil, o seu melhor tiro hoje: {1}."}); // ground (practice-ground)
 Object.assign(LANG_TEXT.th, {"Ground":"พื้นสนาม","Easy":"ง่าย","Medium":"ปานกลาง","Hard":"ยาก","Flat: you can drop short":"เรียบ: ตีตกหน้าได้","Some stones: dropping short is a gamble":"มีหินบ้าง: ตีตกหน้าเสี่ยง","Tough: boule to boule only":"ยาก: ตีลูกชนลูกเท่านั้น","Flat: you can roll it":"เรียบ: กลิ้งได้","Some stones: rolling is a gamble":"มีหินบ้าง: กลิ้งเสี่ยง","Tough: you have to lob":"ยาก: ต้องโยนสูง","Flat: roll it or drop short":"เรียบ: กลิ้งหรือตีตกหน้า","Some stones: rolling or dropping short is a gamble":"มีหินบ้าง: กลิ้งหรือตีตกหน้าเสี่ยง","Tough: lob it, or hit boule to boule":"ยาก: โยนสูง หรือตีลูกชนลูก","Pick the ground first.":"เลือกพื้นสนามก่อน","Easy ground":"พื้นสนามง่าย","Medium ground: your passes count {n}% more on your chart.":"พื้นสนามปานกลาง: ลูกที่ผ่านนับเพิ่ม {1}% ในกราฟของคุณ","Hard ground: your passes count {n}% more on your chart.":"พื้นสนามยาก: ลูกที่ผ่านนับเพิ่ม {1}% ในกราฟของคุณ","By ground: {x}":"ตามพื้นสนาม: {1}","On easy ground, your best shot today: {x}.":"บนพื้นสนามง่าย การตีที่ดีที่สุดวันนี้: {1}","On medium ground, your best shot today: {x}.":"บนพื้นสนามปานกลาง การตีที่ดีที่สุดวันนี้: {1}","On hard ground, your best shot today: {x}.":"บนพื้นสนามยาก การตีที่ดีที่สุดวันนี้: {1}"}); // ground (practice-ground)
+Object.assign(FR_TEXT, {"Updating…":"Mise à jour…"}); // my game opens fast (practice-fast-start)
+Object.assign(LANG_TEXT.es, {"Updating…":"Actualizando…"}); // my game opens fast (practice-fast-start)
+Object.assign(LANG_TEXT.it, {"Updating…":"Aggiornamento…"}); // my game opens fast (practice-fast-start)
+Object.assign(LANG_TEXT.de, {"Updating…":"Wird aktualisiert…"}); // my game opens fast (practice-fast-start)
+Object.assign(LANG_TEXT.nl, {"Updating…":"Bijwerken…"}); // my game opens fast (practice-fast-start)
+Object.assign(LANG_TEXT.pt, {"Updating…":"A atualizar…"}); // my game opens fast (practice-fast-start)
+Object.assign(LANG_TEXT.th, {"Updating…":"กำลังอัปเดต…"}); // my game opens fast (practice-fast-start)
 Object.assign(FR_TEXT, {"Next up (practice)":"À suivre","How often you hit the boule you shoot at, from 6 to 8 m.":"À quelle fréquence vous touchez la boule que vous tirez, de 6 à 8 m.","The share of your shots at a lone boule that hit it, a hit or a carreau. Each distance counts the same.":"La part de vos tirs sur une boule seule qui la touchent, en touché ou en carreau. Chaque distance compte autant.","When you hit, how often your boule stays on the spot.":"Quand vous touchez, à quelle fréquence votre boule reste sur place.","Carreaux as a share of all your hits.":"La part des carreaux parmi tous vos touchés.","How you cope when the shot isn't simple.":"Comment vous vous en sortez quand le coup n'est pas simple.","Your average in awkward set-ups: past a blocker, different throws, placing in front, shooting the jack, the middle of three boules and precision workshops 2 to 5. Each set-up counts the same.":"Votre moyenne dans les situations délicates : passer l'obstacle, les différentes trajectoires, placer devant, tirer le but, la boule du milieu parmi trois et les ateliers de précision 2 à 5. Chaque situation compte autant.","Whether your game holds up when one boule decides it.":"Si votre jeu tient quand une seule boule décide de tout.","Your decisions in match situations.":"Vos choix en situation de match.","From the tactics quiz, coming soon.":"Avec le quiz tactique, bientôt disponible.","Top club player":"Meilleur joueur de club","Regional champion":"Champion régional","National champion":"Champion national","Coming soon":"Bientôt disponible","What it measures":"Ce que ça mesure","How it's worked out":"Comment c'est calculé","Yours":"Vos chiffres","Levels":"Niveaux","To work on it":"Pour progresser","Recent sessions":"Séances récentes","Show more":"Afficher plus","Your player chart":"Votre profil de joueur","Now":"Maintenant","4 weeks ago":"Il y a 4 semaines","From your last 60 days of practice. Tap an area to see what it means.":"D'après vos 60 derniers jours d'entraînement. Touchez un domaine pour voir ce qu'il signifie.","Start The 30":"Commencer Les 30","The coloured lines are guides: about 60 in each area for a top club player, 70 for a regional champion and 85 for a national champion.":"Les lignes de couleur sont des repères : environ 60 dans chaque domaine pour un meilleur joueur de club, 70 pour un champion régional et 85 pour un champion national.","You're at national champion level here.":"Ici, vous êtes au niveau d'un champion national.","‹ Back to My game":"‹ Retour à Ma partie","Needs {n} more hits.":"Il manque encore {1} touchés.","Needs {n} more boules.":"Il manque encore {1} boules.","Your {x} needs more boules. Try {x}.":"{1} : il faut plus de boules. Essayez {2}.","Your lowest area is {x} ({n}). Try {x}.":"Votre point le plus faible est {1} ({2}). Essayez {3}.","Next: {x}, {n} to go.":"Prochain : {1}, encore {2}.","{n} now, {n} 4 weeks ago":"{1} maintenant, {2} il y a 4 semaines","{n} now":"{1} maintenant","Time for a check-up? Your last The 30 was {n} days ago.":"L'heure d'un bilan ? Vos derniers Les 30 datent de {1} jours.","Last time: {n} / 30":"Dernière fois : {1} / 30","Best: {n}":"Meilleur : {1}"}); // My game player chart (practice-chart)
 Object.assign(LANG_TEXT.es, {"Next up (practice)":"Lo siguiente","How often you hit the boule you shoot at, from 6 to 8 m.":"Con qué frecuencia aciertas la bola a la que tiras, de 6 a 8 m.","The share of your shots at a lone boule that hit it, a hit or a carreau. Each distance counts the same.":"La parte de tus tiros a una bola sola que la aciertan, con acierto o carreau. Cada distancia cuenta lo mismo.","When you hit, how often your boule stays on the spot.":"Cuando aciertas, con qué frecuencia tu bola se queda en el sitio.","Carreaux as a share of all your hits.":"Los carreaux como parte de todos tus aciertos.","How you cope when the shot isn't simple.":"Cómo te las arreglas cuando la jugada no es sencilla.","Your average in awkward set-ups: past a blocker, different throws, placing in front, shooting the jack, the middle of three boules and precision workshops 2 to 5. Each set-up counts the same.":"Tu media en situaciones difíciles: superar un obstáculo, distintos lanzamientos, colocar delante, tirar al boliche, la bola del medio de tres y los talleres de precisión 2 a 5. Cada situación cuenta lo mismo.","Whether your game holds up when one boule decides it.":"Si tu juego aguanta cuando una sola bola lo decide.","Your decisions in match situations.":"Tus decisiones en situaciones de partida.","From the tactics quiz, coming soon.":"Del test de táctica, próximamente.","Top club player":"Mejor jugador del club","Regional champion":"Campeón regional","National champion":"Campeón nacional","Coming soon":"Próximamente","What it measures":"Qué mide","How it's worked out":"Cómo se calcula","Yours":"Tus números","Levels":"Niveles","To work on it":"Para mejorarlo","Recent sessions":"Sesiones recientes","Show more":"Ver más","Your player chart":"Tu gráfico de jugador","Now":"Ahora","4 weeks ago":"Hace 4 semanas","From your last 60 days of practice. Tap an area to see what it means.":"De tus últimos 60 días de entrenamiento. Toca un área para ver qué significa.","Start The 30":"Empezar Los 30","The coloured lines are guides: about 60 in each area for a top club player, 70 for a regional champion and 85 for a national champion.":"Las líneas de colores son guías: unos 60 en cada área para el mejor jugador de un club, 70 para un campeón regional y 85 para un campeón nacional.","You're at national champion level here.":"Aquí estás a nivel de campeón nacional.","‹ Back to My game":"‹ Volver a Mi partida","Needs {n} more hits.":"Faltan {1} aciertos más.","Needs {n} more boules.":"Faltan {1} bolas más.","Your {x} needs more boules. Try {x}.":"{1} necesita más bolas. Prueba {2}.","Your lowest area is {x} ({n}). Try {x}.":"Tu área más baja es {1} ({2}). Prueba {3}.","Next: {x}, {n} to go.":"Siguiente: {1}, faltan {2}.","{n} now, {n} 4 weeks ago":"{1} ahora, {2} hace 4 semanas","{n} now":"{1} ahora","Time for a check-up? Your last The 30 was {n} days ago.":"¿Toca un control? Tus últimos Los 30 fueron hace {1} días.","Last time: {n} / 30":"Última vez: {1} / 30","Best: {n}":"Mejor: {1}"}); // My game player chart (practice-chart)
 Object.assign(LANG_TEXT.it, {"Next up (practice)":"Prossimo passo","How often you hit the boule you shoot at, from 6 to 8 m.":"Quanto spesso colpisci la boccia a cui tiri, da 6 a 8 m.","The share of your shots at a lone boule that hit it, a hit or a carreau. Each distance counts the same.":"La quota dei tuoi tiri a una boccia isolata che la colpiscono, colpito o carreau. Ogni distanza conta allo stesso modo.","When you hit, how often your boule stays on the spot.":"Quando colpisci, quanto spesso la tua boccia resta sul posto.","Carreaux as a share of all your hits.":"I carreaux in proporzione a tutti i tuoi colpi a segno.","How you cope when the shot isn't simple.":"Come te la cavi quando il colpo non è semplice.","Your average in awkward set-ups: past a blocker, different throws, placing in front, shooting the jack, the middle of three boules and precision workshops 2 to 5. Each set-up counts the same.":"La tua media nelle situazioni difficili: oltre l'ostacolo, traiettorie diverse, piazzare davanti, tirare il boccino, la boccia centrale tra tre e gli atelier di precisione da 2 a 5. Ogni situazione conta allo stesso modo.","Whether your game holds up when one boule decides it.":"Se il tuo gioco regge quando una sola boccia decide tutto.","Your decisions in match situations.":"Le tue scelte nelle situazioni di partita.","From the tactics quiz, coming soon.":"Dal quiz di tattica, in arrivo.","Top club player":"Miglior giocatore del club","Regional champion":"Campione regionale","National champion":"Campione nazionale","Coming soon":"In arrivo","What it measures":"Cosa misura","How it's worked out":"Come si calcola","Yours":"I tuoi numeri","Levels":"Livelli","To work on it":"Per migliorare","Recent sessions":"Sessioni recenti","Show more":"Mostra altro","Your player chart":"Il tuo grafico da giocatore","Now":"Adesso","4 weeks ago":"4 settimane fa","From your last 60 days of practice. Tap an area to see what it means.":"Dai tuoi ultimi 60 giorni di allenamento. Tocca un'area per vedere cosa significa.","Start The 30":"Inizia I 30","The coloured lines are guides: about 60 in each area for a top club player, 70 for a regional champion and 85 for a national champion.":"Le linee colorate sono riferimenti: circa 60 in ogni area per il miglior giocatore di un club, 70 per un campione regionale e 85 per un campione nazionale.","You're at national champion level here.":"Qui sei al livello di un campione nazionale.","‹ Back to My game":"‹ Torna a La mia partita","Needs {n} more hits.":"Servono altri {1} colpi a segno.","Needs {n} more boules.":"Servono altre {1} bocce.","Your {x} needs more boules. Try {x}.":"{1}: servono più bocce. Prova {2}.","Your lowest area is {x} ({n}). Try {x}.":"La tua area più debole è {1} ({2}). Prova {3}.","Next: {x}, {n} to go.":"Prossimo: {1}, ne mancano {2}.","{n} now, {n} 4 weeks ago":"{1} adesso, {2} 4 settimane fa","{n} now":"{1} adesso","Time for a check-up? Your last The 30 was {n} days ago.":"È ora di un controllo? Il tuo ultimo I 30 risale a {1} giorni fa.","Last time: {n} / 30":"Ultima volta: {1} / 30","Best: {n}":"Migliore: {1}"}); // My game player chart (practice-chart)
@@ -4746,26 +4757,65 @@ function renderPePage() {
 // layer (S.practice) says whether this device is linked and does the linking; the local build only says where to find it.
 // Like the Petanque England page, the page redraws only its own box (#pr-box), so the code box keeps its focus.
 const prOnPage = () => S.liveRoute?.view === "practice";
+// My game opens fast (practice-fast-start): the hub keeps a copy of itself on the phone (localStorage mygame-hub) and draws from
+// it at once next time, with "Updating…" until the fresh data is in. Only what the hub needs: the sessions in the chart's 60 days
+// (or the newest 20, if that's more), and fewer if the copy would be over 400 KB.
+const MG_HUB = "mygame-hub";
+function hubRead() { try { const h = JSON.parse(localStorage.getItem(MG_HUB) || "null"); return h && h.v === 1 && h.uid && h.pid && Array.isArray(h.sessions) ? h : null; } catch { return null; } }
+function hubDrop() { S.hubLast = null; try { localStorage.removeItem(MG_HUB); } catch {} }
+function hubPut(h) {
+  let j = JSON.stringify(h); const size = x => new TextEncoder().encode(x).length;
+  while (h.sessions.length && size(j) > 400e3) { h.sessions = h.sessions.slice(0, Math.min(h.sessions.length - 1, Math.floor(h.sessions.length * 0.9))); j = JSON.stringify(h); }
+  if (j === S.hubLast) return; S.hubLast = j; try { localStorage.setItem(MG_HUB, j); } catch {}
+}
+function hubWrite(st, sessions) {
+  if (!st.uid || !st.pid) return;
+  const all = sessions.map(x => Object.assign({}, x, { at: prAt(x) })).sort((a, b) => b.at - a.at), from = Date.now() - 60 * 864e5;
+  let keep = all.filter(x => x.at >= from); if (keep.length < 20) keep = all.slice(0, 20);
+  hubPut({ v: 1, uid: st.uid, pid: st.pid, name: st.name, at: Date.now(), sessions: keep });
+}
+// a session saved or deleted on this phone changes the copy at once
+function hubEdit(fn) { const h = hubRead(); if (!h) return; h.sessions = fn(h.sessions); h.at = Date.now(); hubPut(h); }
+// what the page shows: the store's own answer, or while that's still loading, the phone's copy (cached)
+function prState() {
+  const X = S.practice; if (!X) return null; const st = X.state(), h = hubRead();
+  if (h && st.uid && h.uid !== st.uid) { hubDrop(); return st; }
+  if (st.loading) return h ? Object.assign({}, st, { loading: false, name: h.name, pid: h.pid, cached: true }) : st;
+  if (!st.name && h) hubDrop(); // not linked any more (link removed, code revoked or replaced, My game off)
+  return st;
+}
+// the hub's sessions: fresh from the store (kept as the copy), or the copy while they're on their way
+function prList(st) {
+  const h = st.cached ? hubRead() : null; if (st.cached) return { list: h?.sessions || [], updating: true };
+  const list = S.practice.sessions?.(); if (list) { hubWrite(st, list); return { list, updating: false }; }
+  const c = hubRead(); return c && c.pid === st.pid ? { list: c.sessions, updating: true } : { list: null, updating: false };
+}
+// a guide's Start, tapped before this phone's link is known: it waits (a spinner in the button), then starts or asks for the code
+function prStartWaited() {
+  const id = S.prStartWait; if (!id) return; const st = prState(); if (!st || st.loading) return;
+  S.prStartWait = null; if (S.liveRoute?.sc !== id || S.liveRoute?.go) return;
+  if (st.name) location.hash = "#practice." + id + ".go"; else { S.prBack = id; location.hash = "#practice"; setTimeout(() => prJump("pr-get"), 120); }
+}
 const prPage = () => S.prPage || (S.prPage = { val: "", err: "", busy: false });
 function practiceBoxHtml() {
   const P = prPage(), X = S.practice;
   if (!X) return `<div class="panel" id="pr-local"><p>My game is on snpetanque.com.</p></div>`;
-  const st = X.state();
-  if (st.loading) return `<div class="empty">Loading…</div>`;
-  if (!st.name) { const s = prSession(S.liveRoute?.sc); return s ? prDetailHtml(s, false) : prLandingHtml(st); } // the guides are open to everyone; else the landing page (practice-landing)
+  const st = prState();
+  // the guides are open to everyone; else the landing page (practice-landing). Both draw before this phone's link is known.
+  if (!st.name) { const s = prSession(S.liveRoute?.sc); return s ? prDetailHtml(s, st.loading ? "wait" : false) : prLandingHtml(st); }
   if (S.liveRoute?.how) return prLandingHtml(st);
   { const s = prSession(S.liveRoute?.sc); if (s) return S.liveRoute.go ? prGoHtml(s) : prDetailHtml(s, true); // a session's guide (practice-library), or playing it (practice-logger)
-    const list = X.sessions?.(), all = (list || []).slice().sort((a, b) => prAt(b) - prAt(a));
+    const { list, updating } = prList(st), all = (list || []).slice().sort((a, b) => prAt(b) - prAt(a));
     if (S.liveRoute?.ssid) { const sv = all.find(x => x.id === S.liveRoute.ssid), ss = sv && prSession(sv.sc); // a saved session, read-only (practice-chart)
       if (ss) return prSummaryHtml(ss, { sc: ss.id, sid: sv.id, doc: sv }, true); if (!list) return `<div class="empty">Loading…</div>`; }
-    return `<div class="stack" id="pr-linked" style="gap:18px"><div class="stack" style="gap:2px"><h3 class="pr-hello">${trAround("Hello, {x}", `<span data-notr>${esc(st.name)}</span>`)}</h3><a class="pr-howlink" href="#practice.how">How My game works</a></div>${mgInstallHtml(true)}${prCarryHtml()}
+    return `<div class="stack" id="pr-linked" style="gap:18px"><div class="stack" style="gap:2px"><h3 class="pr-hello">${trAround("Hello, {x}", `<span data-notr>${esc(st.name)}</span>`)}${updating ? ` <small class="pr-upd" id="pr-upd">Updating…</small>` : ""}</h3><a class="pr-howlink" href="#practice.how">How My game works</a></div>${mgInstallHtml(true)}${prCarryHtml()}
       ${prChartHtml(all)}
       ${prLibraryHtml()}${prRecentHtml(all)}</div>
     <div><button type="button" class="btn sm ghost" data-act="pr-unlink">Not you? Use a different code</button></div>`; }
 }
-const prIsLanding = () => { const X = S.practice, st = X?.state(); return !!st && !st.loading && (st.name ? !!S.liveRoute?.how : !prSession(S.liveRoute?.sc)); };
+const prIsLanding = () => { const st = prState(); return !!st && (st.name ? !!S.liveRoute?.how : !prSession(S.liveRoute?.sc)); };
 function practicePaint() {
-  if (!prOnPage()) return; const box = $("#pr-box"); if (!box || prIsLanding() !== S.prLand) { render(); return; }
+  if (!prOnPage()) return; prStartWaited(); const box = $("#pr-box"); if (!box || prIsLanding() !== S.prLand) { render(); return; }
   box.innerHTML = practiceBoxHtml(); localize(box);
 }
 S.practicePaint = practicePaint;
@@ -4779,7 +4829,7 @@ async function practiceLink() {
   P.busy = false; practicePaint();
 }
 async function practiceUnlink() {
-  try { await S.practice?.unlink(); } catch (e) { console.warn(e); toast("That didn't save. Check your connection and try again."); }
+  hubDrop(); try { await S.practice?.unlink(); } catch (e) { console.warn(e); toast("That didn't save. Check your connection and try again."); }
   const P = prPage(); P.err = ""; P.val = ""; practicePaint(); $("#pr-code")?.focus();
 }
 // My game: the practice library (practice-library), PR_SESSIONS (web-boot has its own PRACTICE). Every session a linked player can pick, with its guide. The text a player
@@ -5037,7 +5087,8 @@ function prDetailHtml(s, linked = true) {
       ${out ? `<ul class="pr-out">${out.map(([a, b]) => `<li><b data-notr>${esc(prWord(a))}</b>: ${esc(b)}</li>`).join("")}</ul>` : ""}</section>
     <section class="stack pr-sec pr-tip"><h3>Tip</h3><p>${esc(s.tip)}</p></section>
     <p class="pr-foot">${prMeta(s)}</p>
-    <div class="pr-sticky">${linked ? `<a class="btn primary pr-big" href="#practice.${s.id}.go" id="pr-start">Start session</a>`
+    <div class="pr-sticky">${linked === "wait" ? `<button type="button" class="btn primary pr-big" data-act="pr-start-wait" data-id="${s.id}" id="pr-start"${S.prStartWait === s.id ? ' aria-busy="true"' : ""}>${S.prStartWait === s.id ? `<span class="pr-spin" aria-hidden="true"></span>` : ""}Start session</button>`
+      : linked ? `<a class="btn primary pr-big" href="#practice.${s.id}.go" id="pr-start">Start session</a>`
       : `<button type="button" class="btn primary pr-big" data-act="pr-tocode" data-id="${s.id}" id="pr-start">Enter your player code to log this</button>`}</div>
   </div>`;
 }
@@ -5062,7 +5113,7 @@ const PR_SHOTWAY = { fer: "direct", devant: "landing short", rafle: "along the g
 // the screen stays awake while a session is played (wakeSet is shared with the timed-games clock, so only what this turned on is turned off)
 const prWake = on => { if (!!S.prWake === on) return; S.prWake = on; wakeSet(on); };
 const PR_RUN_TTL = 3 * 864e5;
-const prRunKey = () => "carreau-pr-run:" + (S.practice?.state().pid || "me");
+const prRunKey = () => "carreau-pr-run:" + (prState()?.pid || "me");
 function prRunLoad() {
   if (S.prRun !== undefined && S.prRunFor === prRunKey()) return S.prRun;
   let r = null; try { r = JSON.parse(lsGet(prRunKey()) || "null"); } catch {}
@@ -5306,7 +5357,7 @@ function prUndo() {
   prRunSave(run); practicePaint();
 }
 function prStart(s) {
-  const run = { sc: s.id, pid: S.practice?.state().pid || "", start: Date.now(), surface: "", ground: prGroundPick(), rounds: prMakeRounds(s), cur: 0 };
+  const run = { sc: s.id, pid: prState()?.pid || "", start: Date.now(), surface: "", ground: prGroundPick(), rounds: prMakeRounds(s), cur: 0 };
   S.prSum = null; S.prLeave = false; prRunSave(run); prWake(true); practicePaint(); scrollTo(0, 0);
 }
 // the summary saves by itself: "Saved" once the server has it, "Saved on this phone" after 3 s without an answer
@@ -5320,13 +5371,13 @@ async function prSaveRun(run) {
   if (!S.practice?.save || d.total > d.max || S.prSaving === run.sid) return; S.prSaving = run.sid;
   if (sum) sum.status = "";
   const late = setTimeout(() => { if (sum && !sum.status) { sum.status = "late"; practicePaint(); } }, 3000);
-  try { await S.practice.save(d, run.sid); if (sum) sum.status = "ok"; if (prRunLoad()?.sid === run.sid) prRunSave(null); }
+  try { await S.practice.save(d, run.sid); hubEdit(xs => [Object.assign({}, d, { id: run.sid, at: Date.now() }), ...xs.filter(x => x.id !== run.sid)]); if (sum) sum.status = "ok"; if (prRunLoad()?.sid === run.sid) prRunSave(null); }
   catch (e) { console.warn("practice save", e?.code || e); if (sum) sum.status = "fail"; }
   clearTimeout(late); S.prSaving = null; practicePaint();
 }
 async function prDelete() {
   const sum = S.prSum, sid = sum?.sid || S.liveRoute?.ssid; S.prDel = false;
-  try { await S.practice?.del(sid); } catch (e) { console.warn(e); toast("That didn't save. Check your connection and try again."); practicePaint(); return; }
+  try { await S.practice?.del(sid); hubEdit(xs => xs.filter(x => x.id !== sid)); } catch (e) { console.warn(e); toast("That didn't save. Check your connection and try again."); practicePaint(); return; }
   if (sum && prRunLoad()?.sid === sum.sid) prRunSave(null);
   S.prSum = null; location.hash = "#practice";
 }
@@ -5524,7 +5575,7 @@ function prLandingHtml(st) {
   return `<div class="stack pr-land" id="pr-landing">
     <section class="pr-hero" id="pr-hero"><div class="stack pr-hero-t"><span class="pr-eyebrow">My game</span><h2 class="pr-h1">Practise with purpose.</h2>
       <p class="pr-lead">Short practice sessions, one tap per boule, and a player chart that shows you exactly what to work on.</p>
-      <div class="pr-btns">${linked ? `<a class="btn primary" href="#practice">Back to My game</a>` : `${st.on ? `<button type="button" class="btn primary" data-act="pr-jump" data-to="pr-get">Enter your player code</button>` : ""}
+      <div class="pr-btns">${linked ? `<a class="btn primary" href="#practice">Back to My game</a>` : `${st.on || st.loading ? `<button type="button" class="btn primary" data-act="pr-jump" data-to="pr-get">Enter your player code</button>` : ""}
         <button type="button" class="btn" data-act="pr-jump" data-to="pr-sessions">See the sessions</button>`}</div></div>
       <div class="pr-hero-c" aria-hidden="true">${prChartSvg(now, old, { bare: true })}</div></section>
     <section class="stack pr-sec" id="pr-how"><h3 class="pr-h2">How it works</h3><ol class="pr-steps3">${steps.map(([t, l], i) => `<li><span class="pr-num" data-notr>${i + 1}</span><div><b>${t}</b><p>${l}</p></div></li>`).join("")}</ol></section>
@@ -5536,7 +5587,7 @@ function prLandingHtml(st) {
       <ol class="pr-loop">${loop.map(([t, l], i) => `<li><span class="pr-num" data-notr>${i + 1}</span><div><b>${t}</b><p>${l}</p></div></li>`).join("")}</ol><p class="pr-again">↻ and round again</p>
       <div class="pr-tip"><p><b>Your check-up.</b> Play The 30 about once a week. Because it never changes, its score out of 30 shows whether you're really improving.</p></div></section>
     <section class="stack pr-sec" id="pr-sessions"><h3 class="pr-h2">The sessions</h3>${prLibraryHtml("Every session explains what it trains, why it matters, how to set it up and how to score it.")}</section>
-    ${linked ? "" : `<section class="stack pr-sec" id="pr-get"><h3 class="pr-h2">Get started</h3>${st.on ? `${prCodeBoxHtml(st)}<p class="pr-small pr-muted">Player codes are given out by SN Pétanque while My game is being tested.</p>`
+    ${linked ? "" : `<section class="stack pr-sec" id="pr-get"><h3 class="pr-h2">Get started</h3>${st.loading ? `<div class="panel pr-checking" id="pr-checking"><span class="pr-spin" aria-hidden="true"></span><span>Checking…</span></div>` : st.on ? `${prCodeBoxHtml(st)}<p class="pr-small pr-muted">Player codes are given out by SN Pétanque while My game is being tested.</p>`
       : `<div class="panel" id="pr-off"><p>My game opens soon.</p></div>`}${mgInstallHtml(false)}</section>`}
     <section class="stack pr-sec" id="pr-faq"><h3 class="pr-h2">Questions</h3><dl class="pr-faq">${faq.map(([q, a]) => `<dt>${q}</dt><dd>${a}</dd>`).join("")}</dl></section>
   </div>`;
@@ -5549,7 +5600,7 @@ function prJump(id) {
 function renderPracticePage() {
   const sc = S.liveRoute?.sc || null, go = !!S.liveRoute?.go, key = sc + (go ? ".go" : ""); if (S.prSc !== key) { S.prSc = key; setTimeout(() => scrollTo(0, 0)); } // a guide opens at its top
   if (!go) { prWake(false); S.prSum = null; S.prLeave = false; S.prDel = false; }
-  if (go && S.practice?.state().name) return `<div class="hof-page pr-page stack" style="max-width:560px"><div id="pr-box" class="stack" aria-live="polite">${practiceBoxHtml()}</div></div>`;
+  if (go && prState()?.name) return `<div class="hof-page pr-page stack" style="max-width:560px"><div id="pr-box" class="stack" aria-live="polite">${practiceBoxHtml()}</div></div>`;
   const back = APP_MG ? "" : T() ? `<button type="button" class="btn sm ghost" data-tab="${esc(S.tab || "draw")}">‹ Back</button>` : `<a class="btn sm ghost" href="#">‹ Back</a>` // the app has no start screen to go back to
   S.prLand = prIsLanding(); if (S.prLand && S.prArea === undefined && matchMedia("(min-width: 900px)").matches) S.prArea = "pressure"; // the sample opens on a drop, on desktop
   if (S.prLand) return `<div class="hof-page pr-page pr-land-page stack" style="max-width:720px"><div class="spread" style="justify-content:flex-end">${back}</div>
@@ -7660,7 +7711,7 @@ function drawPage() {
   const restore = () => { document.querySelectorAll("[data-scroll-key]").forEach(el => { const v = scrolls[el.dataset.scrollKey]; if (v) { el.scrollLeft = v[0]; el.scrollTop = v[1]; } }); };
   applyCompTheme(S.liveRoute && !S.liveRoute.tid ? null : T()); brandWatch(); hofWatch(); calWatch();
   document.body.classList.toggle("stream", S.liveRoute?.view === "stream"); document.body.classList.toggle("desk", S.liveRoute?.view === "desk");
-  if (S.liveRoute) { liveWatch(); main.innerHTML = S.loaded ? renderLiveRoute() : ""; localize(main); const lc = S.liveRoute.view === "stream" && S.loaded ? liveCtx() : null; if (lc) fitOvNames(); scheduleCardTick(lc ? lc.L : null); return; }
+  if (S.liveRoute) { liveWatch(); main.innerHTML = S.loaded || APP_MG ? renderLiveRoute() : ""; /* My game needs no competitions (practice-fast-start) */ localize(main); const lc = S.liveRoute.view === "stream" && S.loaded ? liveCtx() : null; if (lc) fitOvNames(); scheduleCardTick(lc ? lc.L : null); return; }
   if (S.overlayView) { main.innerHTML = S.overlayView(); localize($("header.app")); localize(main); return; }
   if (!S.loaded) { localize($("header.app")); return; }
   if (S.event) { main.innerHTML = renderEvent(t); main.querySelectorAll(".pk-cta:not(.ev-cta)").forEach(n => n.remove()); evPickFix(main, t); localize($("header.app")); localize(main); fitBrackets(); restore(); return; }
@@ -9358,6 +9409,7 @@ document.addEventListener("click", async e => {
     case "pr-tocode": S.prBack = a.dataset.id; location.hash = "#practice"; setTimeout(() => prJump("pr-get"), 120); break;
     case "pr-more": S.prMore = (S.prMore || 10) + 10; practicePaint(); break;
     case "pr-unlink": await practiceUnlink(); break;
+    case "pr-start-wait": S.prStartWait = a.dataset.id; practicePaint(); break;
     case "pe-clear": pePage().q = ""; hofRedraw(); break;
     case "cal-open-entry": { const P = calPage(), e1 = calFind(a.dataset.id); P.open = a.dataset.id; S.calPageRemove = null; if (e1?.tid) delete P.comp[e1.tid]; calPaint(); document.querySelector(`#cal-${CSS.escape(a.dataset.id)} [data-act="cal-close-entry"]`)?.focus({ preventScroll: true }); break; }
     case "cal-close-entry": { const id = a.dataset.id, P = calPage(); P.open = null; S.calPageRemove = null; if (P.hl === id) P.hl = null; calPaint(); document.getElementById("cal-" + id)?.focus({ preventScroll: true }); break; }
@@ -9711,6 +9763,7 @@ boot();
 // expose internals for testing in local mode only
 if (!window.claude || window.__testHook) window.__carreau = { S, tr, PRACTICE: PR_SESSIONS, prKind, PRACTICE_GROUND, prChartSvg, prSampleAreas, prAreas, prAreaDetail, PRACTICE_LEVELS, prBoules, prMakeRounds, prInsights, pickScores, trAs, koEntrants, getPlan, applyCompTheme, liveCols, contrastOf, matchContext, assignCourts, parseLiveHash, applyLiveHash, liveOf, liveCtx, newStream, liveStats, sideBoules, genSnake, render, overrideAllowed, shootRanking, shotTotal, archiveCompetition, hofResult, hofEntry, hofSig, hofDefaultCountry, hofCountryName, hofPage, startWatching, watchMatches, renderSoon, applyProposals, toast, esc, clone, startKnockouts, savePlan, getPlan, drawSwissRound, drawMeleeRound, genRoundRobin, drawPools, createBracket, consolanteEntrants, recordResult, addDraw, MS, T, pisteRuns, ownSwissRound, ownBracket, ownLines, ownTeams, ownFind, saveShootTotal, drawShootQualifying, saveT, activeIds, entName, sysOf, calQueue, calEntState, calPlacesLine, csvText, calIcs, calMapsUrl };
 if (window.__carreau) Object.assign(window.__carreau, { PR_SCENES });
+if (window.__carreau) Object.assign(window.__carreau, { hubRead, prState, prSaveRun }); // the hub's copy (practice-fast-start)
 if (window.__carreau) Object.assign(window.__carreau, { prResult, prRule, prScore, prTotal, prMax, prDoc }); // pass or fail (practice-pass-fail)
 if (window.__carreau) Object.assign(window.__carreau, { PRACTICE_STAGES }); // how sure each area is (practice-chart-confidence)
 if (window.__carreau) Object.assign(window.__carreau, { prPasses }); // drag the jack back (practice-drag-back) // the pressure scenes (practice-scenes)

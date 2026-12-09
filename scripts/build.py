@@ -26,17 +26,24 @@ assert body.count("/* @@I18N-FILES */ null") == 1
 body = body.replace("/* @@I18N-FILES */ null", json.dumps({c: f for c, (f, _) in lang_files.items()}), 1)
 
 V = "10.12.2"
-imports = f'''import {{ initializeApp }} from "https://www.gstatic.com/firebasejs/{V}/firebase-app.js";
-import {{ getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, connectFirestoreEmulator, doc, collection, onSnapshot, setDoc, updateDoc, deleteDoc, deleteField, serverTimestamp, getDocs, getDocFromServer, writeBatch, runTransaction, query, where, orderBy, limit, getCountFromServer, waitForPendingWrites }} from "https://www.gstatic.com/firebasejs/{V}/firebase-firestore.js";
-import {{ getAuth, connectAuthEmulator, onAuthStateChanged, signInAnonymously, GoogleAuthProvider, signInWithPopup, reauthenticateWithPopup, signInWithCredential, signOut }} from "https://www.gstatic.com/firebasejs/{V}/firebase-auth.js";
-import {{ firebaseConfig }} from "./firebase-config.js";
-'''
+FB_LIBS = [("https://www.gstatic.com/firebasejs/{V}/firebase-app.js", "initializeApp"),
+           ("https://www.gstatic.com/firebasejs/{V}/firebase-firestore.js", "getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, connectFirestoreEmulator, doc, collection, onSnapshot, setDoc, updateDoc, deleteDoc, deleteField, serverTimestamp, getDocs, getDocFromServer, writeBatch, runTransaction, query, where, orderBy, limit, getCountFromServer, waitForPendingWrites"),
+           ("https://www.gstatic.com/firebasejs/{V}/firebase-auth.js", "getAuth, initializeAuth, indexedDBLocalPersistence, browserLocalPersistence, connectAuthEmulator, onAuthStateChanged, signInAnonymously, GoogleAuthProvider, signInWithPopup, reauthenticateWithPopup, signInWithCredential, signOut"),
+           ("./firebase-config.js", "firebaseConfig")]
+# Firebase is loaded with import() rather than static imports (practice-fast-start): a module script with static imports can't
+# run until every import has downloaded, so My game couldn't draw anything until then. FB_LIBS resolves once they're all in;
+# web-boot.js waits for it (the full site before its first render, as before; My game draws first and signs in after).
+imports = "let " + ", ".join(n for _, ns in FB_LIBS for n in ns.split(", ")) + ";\n"
+imports += "const FB_LIBS = Promise.all([" + ", ".join(f'import("{u.format(V=V)}")' for u, _ in FB_LIBS) + "]).then(m => { " + " ".join(f"({{ {ns} }} = m[{i}]);" for i, (_, ns) in enumerate(FB_LIBS)) + " });\n"
 body = body.replace("<script>\n(() => {", '<script type="module">\n' + imports + "(() => {", 1)
 assert '<script type="module">' in body
 
 # move <title>/<meta>/<link>/<style> into <head>; the rest into <body>
 head_end = body.index("</style>") + len("</style>")
 head_part, body_part = body[:head_end], body[head_end:]
+# old links (practice-fast-start): snpetanque.com/#practice… jumps to My game's own page before anything else loads; appRoute()
+# in the page stays as the fallback. Not on My game's page (mygame_head takes it out).
+REDIRECT = '<script>if(/^#practice(\\.|$)/.test(location.hash))location.replace("/practice/"+location.hash)</script>'
 reset = """<style>
 :root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 body{margin:0}img{max-width:100%}[hidden]{display:none!important}
@@ -45,6 +52,7 @@ html = f"""<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
+{REDIRECT}
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="description" content="Run petanque competitions live: draws, pistes and scores for everyone.">
 <meta name="theme-color" content="#1d6a54">
@@ -128,6 +136,10 @@ assert "practice" not in [e["slug"] for e in events], "the slug practice is My g
 # layout, and its own service worker (dist/practice/sw.js, made from public/sw.js below)
 MG_ICONS = ["mygame-icon-192.png", "mygame-icon-512.png", "mygame-maskable-512.png", "mygame-apple-touch-icon.png", "mygame-favicon-32.png"]
 def mygame_head(page):
+    assert page.count(REDIRECT) == 1; page = page.replace(REDIRECT + "\n", "", 1)
+    # before the page script runs, a quiet spinner rather than the competitions' "Loading competitions…" (practice-fast-start)
+    m = '<main class="wrap" id="main"><div class="empty">Loading competitions…</div></main>'; assert page.count(m) == 1, m
+    page = page.replace(m, '<main class="wrap" id="main"><div class="empty" aria-busy="true"><span class="pr-spin" aria-hidden="true"></span></div></main>')
     for a, b in [('<link rel="manifest" href="manifest.webmanifest">', '<link rel="manifest" href="/practice/manifest.webmanifest">'),
                  ('<meta name="apple-mobile-web-app-title" content="SN Pétanque">', '<meta name="apple-mobile-web-app-title" content="My game">'),
                  ('<link rel="apple-touch-icon" href="apple-touch-icon.png">', '<link rel="apple-touch-icon" href="/mygame-apple-touch-icon.png">'),
