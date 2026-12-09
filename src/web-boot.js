@@ -131,6 +131,7 @@ function fbStore() {
       // games go in batches (up to 450 per request) rather than one request per game
       const refs = (await getDocs(collection(db, "tournaments", tid, "matches"))).docs.map(d => d.ref);
       try { (await getDocs(collection(db, "tournaments", tid, "drawn"))).docs.forEach(d => refs.push(d.ref)); } catch {} // draw claims (race-draw-once)
+      try { (await getDocs(collection(db, "tournaments", tid, "pistes"))).docs.forEach(d => refs.push(d.ref)); } catch {} // pistes (race-pistes)
       for (let i = 0; i < refs.length; i += 450) { const b = writeBatch(db); refs.slice(i, i + 450).forEach(r => b.delete(r)); await b.commit(); }
       // the extras may be refused by their own rules (e.g. live scores while streaming is off): best effort, side by side
       const extra = [doc(db, "tournaments", tid, "brand", "logo"), doc(db, "tournaments", tid, "private", "codes"), doc(db, "tournaments", tid, "private", "livecode"),
@@ -318,6 +319,44 @@ function fbStore() {
     // Undo: the draw can be made again
     dropDraws(tid, ids) { return Promise.all(ids.map(id => track(deleteDoc(drawnRef(tid, id))))); },
     updateMatch(tid, id, patch) { return track(updateDoc(doc(db, "tournaments", tid, "matches", id), clone(patch))); },
+    // pistes (race-pistes): tournaments/{tid}/pistes/{courtId} = { mid, at }, the game that last took the piste. A piste is free
+    // when its document is missing, or its game is finished, gone or no longer on it. takePiste gives game mid piste cid only if,
+    // on the server, nobody else holds the piste and the game isn't finished or already on a piste (move: it may be on another
+    // one). Resolves true when it did. Online only: transactions need the server.
+    takePiste(tid, mid, cid, at = Date.now(), { move = false } = {}) {
+      const pref = doc(db, "tournaments", tid, "pistes", cid), mref = id => doc(db, "tournaments", tid, "matches", id);
+      return track(runTransaction(db, async tx => {
+        const p = await tx.get(pref), g = await tx.get(mref(mid)); if (!g.exists()) return false; const gm = g.data();
+        if (gm.done || gm.court === cid || (gm.court && !move)) return false;
+        const holder = p.exists() ? p.data().mid : null;
+        if (holder && holder !== mid) { const h = await tx.get(mref(holder)); if (h.exists() && !h.data().done && h.data().court === cid) return false; }
+        tx.set(pref, { mid, at }); tx.update(mref(mid), { court: cid, courtAt: at, courtHand: false }); return true;
+      }));
+    },
+    // offline: the piste's document as it is, alongside the game's own court (it syncs when the phone is back online)
+    setPiste(tid, cid, mid, at) { return track(setDoc(doc(db, "tournaments", tid, "pistes", cid), { mid, at })); },
+    // two games on one piste (an offline phone's pistes arriving on top of newer ones): game mid leaves piste from for the
+    // first free piste in cands, or goes back to waiting; keep (the game that got the piste first) holds from. Once only:
+    // if mid is no longer on from (another phone fixed it), nothing is written. Resolves { moved, to }.
+    movePiste(tid, mid, from, keep, cands) {
+      const pref = c => doc(db, "tournaments", tid, "pistes", c), mref = id => doc(db, "tournaments", tid, "matches", id);
+      return track(runTransaction(db, async tx => {
+        const g = await tx.get(mref(mid)); if (!g.exists()) return { moved: false, to: null }; const gm = g.data();
+        if (gm.done || gm.court !== from) return { moved: false, to: gm.done ? null : gm.court || null };
+        const k = await tx.get(mref(keep)); let to = null;
+        for (const c of cands) {
+          if (c === from) continue;
+          const p = await tx.get(pref(c)); const h = p.exists() ? p.data().mid : null;
+          if (h && h !== mid) { const hg = await tx.get(mref(h)); if (hg.exists() && !hg.data().done && hg.data().court === c) continue; }
+          to = c; break;
+        }
+        const at = Date.now();
+        if (k.exists() && !k.data().done && k.data().court === from) tx.set(pref(from), { mid: keep, at: k.data().courtAt || at });
+        if (to) { tx.set(pref(to), { mid, at }); tx.update(mref(mid), { court: to, courtAt: at, courtHand: false }); }
+        else tx.update(mref(mid), { court: null, courtAt: null });
+        return { moved: true, to };
+      }));
+    },
     // several games' fields in one go (a round's clock): [{ id, patch }], 450 updates per batch
     async updateMatches(tid, list) {
       for (let i = 0; i < list.length; i += 450) { const b = writeBatch(db); list.slice(i, i + 450).forEach(({ id, patch }) => b.update(doc(db, "tournaments", tid, "matches", id), clone(patch))); await track(b.commit()); }

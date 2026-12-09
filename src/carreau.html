@@ -1692,6 +1692,14 @@ Object.assign(LANG_TEXT.de, {"{x} was already drawn on another phone.": "{1} wur
 Object.assign(LANG_TEXT.nl, {"{x} was already drawn on another phone.": "{1} is al op een andere telefoon geloot.", "A change made offline couldn't be saved.": "Een wijziging die offline is gemaakt, kon niet worden opgeslagen."});
 Object.assign(LANG_TEXT.pt, {"{x} was already drawn on another phone.": "{1}: o sorteio já foi feito noutro telemóvel.", "A change made offline couldn't be saved.": "Uma alteração feita offline não pôde ser guardada."});
 Object.assign(LANG_TEXT.th, {"{x} was already drawn on another phone.": "{1} จับสลากไปแล้วบนโทรศัพท์อีกเครื่อง", "A change made offline couldn't be saved.": "บันทึกการเปลี่ยนแปลงที่ทำขณะออฟไลน์ไม่ได้"});
+// two games on one piste after an offline phone reconnects (race-pistes)
+Object.assign(FR_TEXT, {"Piste {x} had two games. {x} moved to Piste {x}.": "La piste {1} avait deux parties. {2} passe sur la piste {3}.", "Piste {x} had two games. {x} is waiting for a piste.": "La piste {1} avait deux parties. {2} attend une piste."});
+Object.assign(LANG_TEXT.es, {"Piste {x} had two games. {x} moved to Piste {x}.": "La pista {1} tenía dos partidas. {2} pasa a la pista {3}.", "Piste {x} had two games. {x} is waiting for a piste.": "La pista {1} tenía dos partidas. {2} espera pista."});
+Object.assign(LANG_TEXT.it, {"Piste {x} had two games. {x} moved to Piste {x}.": "Il campo {1} aveva due partite. {2} passa al campo {3}.", "Piste {x} had two games. {x} is waiting for a piste.": "Il campo {1} aveva due partite. {2} aspetta un campo."});
+Object.assign(LANG_TEXT.de, {"Piste {x} had two games. {x} moved to Piste {x}.": "Auf Bahn {1} waren zwei Spiele. {2} wechselt auf Bahn {3}.", "Piste {x} had two games. {x} is waiting for a piste.": "Auf Bahn {1} waren zwei Spiele. {2} wartet auf eine Bahn."});
+Object.assign(LANG_TEXT.nl, {"Piste {x} had two games. {x} moved to Piste {x}.": "Op baan {1} stonden twee partijen. {2} gaat naar baan {3}.", "Piste {x} had two games. {x} is waiting for a piste.": "Op baan {1} stonden twee partijen. {2} wacht op een baan."});
+Object.assign(LANG_TEXT.pt, {"Piste {x} had two games. {x} moved to Piste {x}.": "A pista {1} tinha dois jogos. {2} passa para a pista {3}.", "Piste {x} had two games. {x} is waiting for a piste.": "A pista {1} tinha dois jogos. {2} fica à espera de pista."});
+Object.assign(LANG_TEXT.th, {"Piste {x} had two games. {x} moved to Piste {x}.": "สนาม {1} มีสองเกม {2} ย้ายไปสนาม {3}", "Piste {x} had two games. {x} is waiting for a piste.": "สนาม {1} มีสองเกม {2} รอสนามว่าง"});
 // time limit: how many mènes follow it (timeExtra)
 Object.assign(FR_TEXT, {"When time is up": "Quand le temps est écoulé", "+1 mène": "1 mène de plus", "+2 mènes": "2 mènes de plus", "Players finish the mène in progress and play one more. If it's still level, they play one extra mène.": "Les joueurs terminent la mène en cours et en jouent une de plus. En cas d'égalité, ils jouent une mène supplémentaire.", "Players finish the mène in progress and play two more. If it's still level, they play one extra mène.": "Les joueurs terminent la mène en cours et en jouent deux de plus. En cas d'égalité, ils jouent une mène supplémentaire.", "Ended on time: enter the score once the extra mènes are played. If it's still level, play one more mène first.": "Arrêtée au temps : saisissez le score une fois les mènes supplémentaires jouées. En cas d'égalité, jouez d'abord une mène de plus.", "Level when time ran out: play one more mène, then enter the score.": "Égalité à la fin du temps : jouez une mène de plus, puis saisissez le score."});
 Object.assign(LANG_TEXT.es, {"When time is up": "Cuando se acabe el tiempo", "+1 mène": "+1 mano", "+2 mènes": "+2 manos", "Players finish the mène in progress and play one more. If it's still level, they play one extra mène.": "Los jugadores terminan la mano en curso y juegan una más. Si sigue el empate, juegan una mano extra.", "Players finish the mène in progress and play two more. If it's still level, they play one extra mène.": "Los jugadores terminan la mano en curso y juegan dos más. Si sigue el empate, juegan una mano extra.", "Ended on time: enter the score once the extra mènes are played. If it's still level, play one more mène first.": "Terminada por tiempo: introduce el resultado cuando se hayan jugado las manos extra. Si sigue el empate, juega antes una mano más.", "Level when time ran out: play one more mène, then enter the score.": "Empate al acabar el tiempo: juega una mano más y luego introduce el resultado."});
@@ -3568,11 +3576,60 @@ async function writeMatches(list, t, draws) {
   const games = (async () => { for (let i = 0; i < list.length; i += 20) await Promise.all(list.slice(i, i + 20).map(m => S.store.setMatch(S.tid, m))); })();
   await Promise.all([games, t && saveT(t)]);
 }
+// Free pistes go to waiting games. On the website each piste is taken on the server (race-pistes), so two organisers finishing
+// games at the same moment never put two games on one piste: if another phone got there first, plan again from the latest
+// draw (twice more at most). Offline: as before, plus the piste's document; a clash once the phone reconnects is fixed by
+// fixPisteClashes.
+let matchWaiters = [];
+const nextMatches = ms => new Promise(r => { let tm = null; const f = () => { clearTimeout(tm); r(); }; tm = setTimeout(() => { matchWaiters = matchWaiters.filter(x => x !== f); r(); }, ms); matchWaiters.push(f); });
 async function assignCourts() {
-  const t = T(); const ms = MS().map(clone);
-  const plan = planCourts(t, ms);
-  for (const p of plan) { const at = Date.now(); S.matches[p.id] && Object.assign(S.matches[p.id], { court: p.court, courtAt: at }); await S.store.updateMatch(S.tid, p.id, { court: p.court, courtAt: at }); }
-  return plan.length;
+  let n = 0;
+  for (let pass = 0; pass < 3; pass++) {
+    const t = T(); if (!t) break;
+    const plan = planCourts(t, MS().map(clone)); if (!plan.length) break;
+    const online = !!S.store.takePiste && navigator.onLine !== false; let refused = false;
+    for (const p of plan) {
+      const at = Date.now();
+      if (online) {
+        if (await S.store.takePiste(S.tid, p.id, p.court, at)) { S.matches[p.id] && Object.assign(S.matches[p.id], { court: p.court, courtAt: at, courtHand: false }); n++; }
+        else refused = true;
+        continue;
+      }
+      S.matches[p.id] && Object.assign(S.matches[p.id], { court: p.court, courtAt: at }); await S.store.updateMatch(S.tid, p.id, { court: p.court, courtAt: at });
+      if (S.store.setPiste) await S.store.setPiste(S.tid, p.court, p.id, at);
+      n++;
+    }
+    if (!refused) break;
+    await nextMatches(1500);
+  }
+  return n;
+}
+// Two games on one piste (an offline phone's pistes arriving on top of newer ones, race-pistes): the game that got the piste
+// first keeps it; the other moves to a free piste, or back to waiting, and organisers are told. Any organiser's or scorer's
+// phone that sees it fixes it, once (the move checks the game is still on that piste). Games put on a piste by hand stay.
+const PISTE_FIX = new Set();
+async function fixPisteClashes() {
+  const t = T(); if (!t || !S.store.movePiste || !canScore() || navigator.onLine === false) return;
+  const tid = S.tid, on = {};
+  MS().filter(m => !m.done && m.court).forEach(m => (on[m.court] = on[m.court] || []).push(m));
+  for (const [cid, gs] of Object.entries(on)) {
+    if (gs.length < 2) continue;
+    gs.sort((a, b) => (a.courtAt || 0) - (b.courtAt || 0) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+    for (const m of gs.slice(1)) {
+      if (m.courtHand) continue;
+      const key = `${tid}:${cid}:${m.id}`; if (PISTE_FIX.has(key)) continue; PISTE_FIX.add(key);
+      const busy = new Set(MS().filter(o => !o.done && o.court).map(o => o.court));
+      const free = t.courts.filter(c => c.active !== false && !busy.has(c.id)).map(c => c.id);
+      try {
+        const r = await S.store.movePiste(tid, m.id, cid, gs[0].id, free);
+        if (S.tid === tid && canEdit() && !r.done && (r.moved || r.to !== cid)) {
+          const g = `${sideName(t, m.a) || "?"} v ${sideName(t, m.b) || "?"}`;
+          toast(r.to ? `Piste ${courtName(t, cid)} had two games. ${g} moved to Piste ${courtName(t, r.to)}.` : `Piste ${courtName(t, cid)} had two games. ${g} is waiting for a piste.`);
+        }
+      } catch (e) { console.warn("piste clash", e?.code || e); }
+      finally { setTimeout(() => PISTE_FIX.delete(key), 5000); }
+    }
+  }
 }
 // one tap draws one round: S.drawing stays set until the draw has saved, and a second draw meanwhile does nothing.
 // On the website a draw can only be made once: if another organiser's phone drew it first, nothing of this one is saved
@@ -7256,7 +7313,7 @@ async function modalAction(act, k, a) {
     if (!timed && Math.max(sa, sb) !== t.target) { md.err = `The winner needs ${t.target} points. If time ran out, choose Ended on time.`; renderModal(); return; }
     const time = timed && Math.max(sa, sb) < t.target;
     if (md.team) { const ok = await guard(() => S.teamPropose(t, S.matches[md.id], sa, sb, time)); if (ok !== false) { S.modal = null; renderModal(); toast("Sent. The other team now confirms it."); render(); } return; }
-    const before = { sa: m.sa ?? null, sb: m.sb ?? null, done: !!m.done, court: m.court || null, time: !!m.time };
+    const before = { sa: m.sa ?? null, sb: m.sb ?? null, done: !!m.done, court: m.court || null, courtAt: m.courtAt || null, time: !!m.time };
     const ok = await guard(() => recordResult(md.id, sa, sb, true, { time }));
     if (ok && ok.blocked) { md.blocked = ok.blocked; md.ko = !!ok.ko; md.pending = { sa, sb, done: true, time }; renderModal(); return; }
     if (ok) { const id = md.id; S.modal = null; renderModal();
@@ -7266,7 +7323,11 @@ async function modalAction(act, k, a) {
         const r = await guard(() => recordResult(id, before.sa, before.sb, false, { time: false }));
         const tk = took && S.matches[took];
         if (r === true && tk && tk.court === before.court && !tk.done && tk.sa == null && tk.sb == null) { tk.court = null; await S.store.updateMatch(S.tid, took, { court: null }); }
-        if (r === true && before.court && !MS().some(o => o.court === before.court && !o.done)) { S.matches[id].court = before.court; await S.store.updateMatch(S.tid, id, { court: before.court }); }
+        if (r === true && before.court && !MS().some(o => o.court === before.court && !o.done)) {
+          // the website takes the piste back on the server (race-pistes), so a game another phone just sent there isn't doubled up
+          if (S.store.takePiste && navigator.onLine !== false) { if (await S.store.takePiste(S.tid, id, before.court, before.courtAt || Date.now(), { move: true })) Object.assign(S.matches[id], { court: before.court }); }
+          else { S.matches[id].court = before.court; await S.store.updateMatch(S.tid, id, { court: before.court }); }
+        }
         if (r === true) await assignCourts();
         render(); toast("Result undone.");
       }); }
@@ -7276,9 +7337,11 @@ async function modalAction(act, k, a) {
     const c = $("#mcourt")?.value || null;
     await guard(async () => {
       const patch = { sa: md.sa, sb: md.sb };
-      if (c !== (m.court || null)) { patch.court = c; patch.courtAt = !c ? null : m.court && m.courtAt ? m.courtAt : Date.now(); }
+      if (c !== (m.court || null)) { patch.court = c; patch.courtAt = !c ? null : m.court && m.courtAt ? m.courtAt : Date.now(); patch.courtHand = !!c; }
       Object.assign(S.matches[md.id], patch);
       await S.store.updateMatch(S.tid, md.id, patch);
+      // put on a piste by hand (courtHand: the clash fix-up leaves it there); a piste nobody else is on is now this game's
+      if (patch.court && S.store.setPiste && !MS().some(o => o.id !== md.id && o.court === patch.court && !o.done)) await S.store.setPiste(S.tid, patch.court, md.id, patch.courtAt);
     });
     S.modal = null; renderModal(); toast("Live score saved."); return;
   }
@@ -9801,7 +9864,9 @@ function watchMatches() {
   S.unsubM?.(); S.unsubM = null;
   if (!S.tid) return;
   const tid = S.tid;
-  S.unsubM = S.store.watchMatches(tid, (list, meta) => { if (S.tid !== tid) return; S.matches = {}; list.forEach(m => S.matches[m.id] = m); if (meta?.remote) renderSoon(); else render(); applyProposals(); }, err => console.error(err));
+  S.unsubM = S.store.watchMatches(tid, (list, meta) => { if (S.tid !== tid) return; S.matches = {}; list.forEach(m => S.matches[m.id] = m); if (meta?.remote) renderSoon(); else render(); applyProposals();
+    const w = matchWaiters; matchWaiters = []; w.forEach(f => f()); // assignCourts waiting for the latest draw
+    if (meta?.remote) fixPisteClashes(); }, err => console.error(err));
 }
 // whether this device knows who it is yet (the web build loads public data before sign-in finishes)
 S.roleKnown = S.roleKnown || (() => true);
