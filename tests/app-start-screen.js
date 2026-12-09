@@ -24,6 +24,11 @@ const { chromium } = require('playwright');
   const support = () => p.evaluate(() => { const t = document.querySelector('.start-actions a.ext'), f = document.querySelector('#foot .foot-support a'), txt = el => (el?.textContent || '').replace(/\s+/g, ' ').trim();
     return 'tile ' + txt(t) + ' | ' + t?.getAttribute('href') + ' ' + t?.target + ' ' + t?.rel + ' | footer ' + txt(f.closest('.foot-support')) + ' | ' + f?.getAttribute('href') + ' ' + f?.target + ' ' + f?.rel; });
   console.log('support: ' + await support());
+  // My game's tile (start-my-game): straight after Hall of Fame, opening the My game app in the same tab
+  const mg = () => p.evaluate(() => { const t = document.querySelector('.start-actions a[href="/practice/"]'), txt = el => (el?.textContent || '').replace(/\s+/g, ' ').replace(/\s*↗/, '').trim();
+    return { tiles: [...document.querySelectorAll('.start-actions .start-card b')].map(txt).join(','), line: txt(t?.querySelector('.tile-txt > span')), ext: !!(t?.target || t?.classList.contains('ext') || t?.querySelector('.ext-ic')), icon: !!t?.querySelector('.tile-ic svg path') }; });
+  { const m = await mg(); console.log('tiles: ' + m.tiles); console.log('my game tile: href ' + await p.getAttribute('.start-actions a[href="/practice/"]', 'href') + ' | external ' + m.ext + ' | icon ' + m.icon + ' | line ' + m.line); }
+  for (const t of ['light', 'dark']) { await p.evaluate(t => { document.documentElement.dataset.theme = t; }, t); await w(80); await (await p.$('.start-actions')).screenshot({ path: `test-results/start-tiles-desktop-${t}.png` }); }
   // 2. an example exists: still the start screen, the example is a card
   await p.evaluate(async () => { const S = window.__carreau.S; await S.store.setTournament({ id: 'tex1', name: 'Example Swiss', system: 'swiss', format: 'triples', entry: 'teams', teams: [], players: [], draws: [], pools: [], brackets: [], courts: [], archived: false, listed: true, created: 5 }); });
   await p.reload(); await w(400);
@@ -63,11 +68,16 @@ const { chromium } = require('playwright');
   await p.click('[data-act="lang-menu"]'); await w(60); await p.click('[data-lang="fr"]'); await w(150);
   console.log('french: ' + await p.evaluate(() => [document.querySelector('.start-hero h1'), ...document.querySelectorAll('.start-card b')].map(e => e.textContent.trim()).join(' | ')) + ' | ' + await p.getAttribute('header .brand .home', 'aria-label'));
   console.log('french support: ' + await support());
+  console.log('French tile line: ' + (await mg()).line);
   console.log('french hero: ' + await hero() + ' | ' + (await exs()).replace(/ \| focus.*/, ''));
   await p.click('[data-act="lang-menu"]'); await w(60); await p.click('[data-lang="en"]'); await w(150);
   // 9. phone: "+ New" keeps its word, nothing scrolls sideways
   await p.setViewportSize({ width: 375, height: 800 }); await w(250);
   console.log("phone ticks rows: " + await p.evaluate(() => new Set([...document.querySelectorAll(".sh-points li")].map(l => Math.round(l.getBoundingClientRect().top))).size) + " | preview games shown " + await p.evaluate(() => [...document.querySelectorAll(".sh-demo .shd-g")].filter(g => g.offsetParent).length));
   console.log('phone: new button "' + await p.evaluate(() => document.querySelector('header .new-t').innerText.replace(/\s+/g, ' ').trim()) + '" | overflow ' + await p.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1));
+  // 10. the tiles at 390 px, light and dark
+  await p.setViewportSize({ width: 390, height: 844 }); await w(250);
+  console.log('phone 390: no sideways scroll ' + await p.evaluate(() => document.documentElement.scrollWidth <= 390));
+  for (const t of ['light', 'dark']) { await p.evaluate(t => { document.documentElement.dataset.theme = t; }, t); await w(80); await (await p.$('.start-actions')).screenshot({ path: `test-results/start-tiles-390-${t}.png` }); }
   console.log('errs', errs); await b.close();
 })();
