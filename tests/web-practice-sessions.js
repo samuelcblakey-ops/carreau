@@ -22,7 +22,7 @@ const { chromium } = require('playwright'); const fs = require('fs'), path = req
 
   // the player's device links, then saves a session the way the logger does (S.practice.save)
   const D = await mk('device', 390); await D.goto(W); await w(3000); await link(D, code);
-  await D.goto(W + '#practice'); await D.reload(); await w(3500);
+  await D.goto(W + 'practice/'); await D.reload(); await w(3500); // My game's own app (practice-app): the full site's #practice goes here
   const saved = await D.evaluate(async d => { try { const x = Object.assign({}, d); x.at = null; await window.__carreau.S.practice.save(x, 'sTESTONE0001'); return 'true'; } catch (e) { return 'blocked ' + e.code; } }, DOC);
   log('linked device saves:', saved, '| reads it back', await read(D, pid, 'sTESTONE0001'));
   log('save twice: true', await D.evaluate(async d => { try { const x = Object.assign({}, d); x.at = null; await window.__carreau.S.practice.save(x, 'sTESTONE0001'); return 'true'; } catch (e) { return 'blocked ' + e.code; } }, DOC));
