@@ -49,6 +49,13 @@ const fs = require('fs'), path = require('path');
   console.log(await p.evaluate(() => { const ps = [...document.querySelectorAll("#pr-how li p")].map(e => e.textContent.trim()), t = [...document.querySelectorAll(".pr-tip p")].map(e => e.textContent).find(x => x.includes("check-up")) || ""; return `step 2: ${(ps[1] || "").split(". ")[0]}.\ncheck-up: ${(t.match(/its score out of \d+/) || [""])[0]}`; })); // pass or fail (practice-pass-fail)
   await step(() => { const L = [], qa = s => [...document.querySelectorAll(s)];
     L.push(`phone 390: no sideways scroll ${document.documentElement.scrollWidth <= 390} | buttons 44px ${qa('#pr-landing button, #pr-landing a.btn, #pr-landing input').filter(e => e.offsetParent).every(e => e.getBoundingClientRect().height >= 44)}`); return L; });
+  // the video guide (practice-guide-video): the artifact version has no player, so no card; on the website it sits in the hero and fits 390 px
+  console.log(`artifact version: no watch card ${await p.evaluate(() => !document.querySelector('#pr-watch, [data-act="guide-play"]'))}`);
+  await p.evaluate(() => { const C = window.__carreau; C.S.guideLink = () => ''; C.render(); }); await p.waitForTimeout(150);
+  await step(() => { const L = [], w = document.querySelector('#pr-hero .pr-hero-t #pr-watch');
+    L.push(`390 px: no sideways scroll ${document.documentElement.scrollWidth <= 390} | watch card ${!!w && w.textContent.replace(/\s+/g, ' ').trim()} | 44px ${!!w && w.getBoundingClientRect().height >= 44} | inside ${!!w && w.getBoundingClientRect().right <= 390}`); return L; });
+  await p.evaluate(() => scrollTo(0, 0)); await shot('practice-landing-watch');
+  await p.evaluate(() => { const C = window.__carreau; delete C.S.guideLink; C.render(); }); await p.waitForTimeout(150);
   // a guide when not linked: its Start button goes to the code box, then back to the guide once linked
   await p.evaluate(() => { location.hash = '#practice.point-ladder'; }); await p.waitForTimeout(300);
   await step(() => { const L = [], b = document.querySelector('#pr-start'); L.push(`guide not linked: ${b.textContent.trim()}`); return L; });
@@ -81,7 +88,7 @@ const fs = require('fs'), path = require('path');
   // desktop: Pressure opens by default, as an example of a drop
   const d = await b.newPage({ viewport: { width: 1280, height: 900 } }); d.on('pageerror', e => errs.push(e.message));
   await d.goto(process.env.APP_URL); await d.waitForTimeout(300);
-  await d.evaluate(async () => { const C = window.__carreau; C.S.practice = { state: () => ({ on: true }), sessions: () => [], link() {}, unlink() {}, stopSessions() {} }; location.hash = '#practice'; await new Promise(r => setTimeout(r, 300)); });
+  await d.evaluate(async () => { const C = window.__carreau; C.S.guideLink = () => ''; /* as on the website: the video card shows */ C.S.practice = { state: () => ({ on: true }), sessions: () => [], link() {}, unlink() {}, stopSessions() {} }; location.hash = '#practice'; await new Promise(r => setTimeout(r, 300)); });
   console.log(await d.evaluate(() => { const o = document.querySelector('#pr-sample .pr-area.open'), y = o && [...o.querySelectorAll('.pr-ao')].find(x => x.querySelector('h4').textContent === 'Yours');
     return `desktop: open ${o?.querySelector('.pr-area-row').dataset.k} | ${y?.querySelector('p').textContent.trim()} | width ${Math.round(document.querySelector('.pr-land-page').getBoundingClientRect().width)}`; }));
   for (const t of ['light', 'dark']) { await d.evaluate(t => { document.documentElement.dataset.theme = t; }, t); await d.waitForTimeout(80); await d.screenshot({ path: `test-results/practice-landing-desktop-${t}.png`, fullPage: true }); }

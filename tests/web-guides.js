@@ -61,6 +61,16 @@ const { chromium } = require('playwright');
     if (v.canPlayType('video/mp4; codecs="avc1.4d401f"')) { v.muted = true; try { await v.play(); } catch {} await new Promise(r => setTimeout(r, 1200)); }
     return v.getAttribute('src') + ' | ' + document.querySelector('#guide-modal h3').textContent + ' | playing ' + (v.canPlayType('video/mp4; codecs="avc1.4d401f"') ? v.currentTime > 0 : 'n/a'); }));
   await p.click('#guide-modal [data-act="guide-close"]'); await w(300);
+  // My game's guide (practice-guide-video): poster and video served, listed with its length, and it plays (it has no sound)
+  const mg = await p.evaluate(async () => { const card = document.querySelector('#guide-mygame');
+    const rj = await fetch('videos/my-game.jpg'), rv = await fetch('videos/my-game.mp4'); await rv.arrayBuffer();
+    return { listed: card ? card.querySelector('b').textContent + ' · ' + card.querySelector('.small').textContent : 'not listed', poster: rj.status, video: rv.status }; });
+  await p.click('.guide-card [data-act="guide-play"][data-id="mygame"]'); await w(800);
+  const mgp = await p.evaluate(async () => { const v = document.querySelector('#guide-modal video'); if (!v) return false;
+    if (!v.canPlayType('video/mp4; codecs="avc1.4d401f"')) return /my-game\.mp4$/.test(v.getAttribute('src'));
+    v.muted = true; try { await v.play(); } catch {} await new Promise(r => setTimeout(r, 1200)); return v.currentTime > 0; });
+  log(`my game guide: poster ${mg.poster} | video ${mg.video} | listed "${mg.listed}" | plays ${mgp}`);
+  await p.click('#guide-modal [data-act="guide-close"]'); await w(300);
   await p.click('.guide-card [data-act="guide-play"][data-id="shooting"]'); await w(800);
   const modal = await p.evaluate(async () => { const v = document.querySelector('#guide-modal video'); if (!v) return null;
     const can = !!v.canPlayType('video/mp4; codecs="avc1.4d401f"'); let dur = 'n/a';
