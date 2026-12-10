@@ -77,6 +77,22 @@ const { chromium } = require('playwright');
     L.push(`Updating… ${!!q('#pr-upd')} | scroll kept ${Math.abs(scrollY - y) < 2} | open area kept ${q('.pr-area-row[data-k="pointing"]')?.getAttribute('aria-expanded') === 'true'}`);
     L.push(`fresh data kept as the copy: sessions ${hub()?.sessions.length} | uid ${hub()?.uid} | pid ${hub()?.pid}`); return L; });
 
+  // 3b. the check couldn't reach the server (practice-offline-open): the hub stays, from the copy, marked Offline; the copy is kept;
+  // once the server answers, the label goes. A guide's Start, tapped then, says it couldn't connect instead of spinning.
+  await step(async () => { const q = s => document.querySelector(s), txt = e => e ? e.textContent.replace(/\s+/g, ' ').trim() : null, L = [];
+    localStorage.setItem('mygame-hub', JSON.stringify({ v: 1, uid: 'u1', pid: 'pTEST', name: 'Test Player', at: Date.now(), sessions: window.__list }));
+    held({ failed: 'offline: unavailable' }); await go('#practice.how'); await go('#practice');
+    L.push(`offline with a copy: ${txt(q('.pr-hello'))} | chart ${!!q('#pr-chart svg')} | copy kept ${!!hub()} | landing ${!!q('#pr-landing')}`);
+    // with the copy the phone knows its player, so Start starts (sessions save on the phone); without one it can't know
+    await go('#practice.point-ladder'); L.push(`offline with a copy, guide Start: ${q('#pr-start')?.getAttribute('href')}`);
+    localStorage.removeItem('mygame-hub'); await go('#practice'); await go('#practice.point-ladder'); q('#pr-start').click(); await new Promise(r => setTimeout(r, 150));
+    L.push(`offline, no copy, guide Start: ${txt(q('#toast'))} | spinner ${!!q('#pr-start .pr-spin')} | stays ${location.hash === '#practice.point-ladder'}`);
+    localStorage.setItem('mygame-hub', JSON.stringify({ v: 1, uid: 'u1', pid: 'pTEST', name: 'Test Player', at: Date.now(), sessions: window.__list }));
+    await go('#practice'); answer({ loading: false, failed: '', name: 'Test Player', pid: 'pTEST' }, window.__list); await new Promise(r => setTimeout(r, 150));
+    L.push(`back online: ${txt(q('.pr-hello'))} | copy kept ${!!hub()}`); return L; });
+  await p.evaluate(async () => { localStorage.setItem('mygame-hub', JSON.stringify({ v: 1, uid: 'u1', pid: 'pTEST', name: 'Test Player', at: Date.now(), sessions: window.__list }));
+    held({ failed: 'offline: unavailable' }); await go('#practice.how'); await go('#practice'); });
+  await shot('practice-offline-hub');
   // 4. the fresh check finds the phone isn't linked any more: the copy goes, the landing page shows
   await step(async () => { const q = s => document.querySelector(s), L = [];
     held({}); await go('#practice.how'); await go('#practice'); const had = !!hub();

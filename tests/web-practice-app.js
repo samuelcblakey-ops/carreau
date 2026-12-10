@@ -76,6 +76,19 @@ const { chromium } = require('playwright');
     log(`linked with cache: playerdev, players and sessions requested together ${!!kept && kept.pid === pid && started('playerdev') && started('players') && started('sessions') && !rd.some(x => x[0] === 'playercodes')}`);
     log(`(reads: ${rd.map(x => x[0] + ' ' + x[1]).join(', ')} | hub ${await q.evaluate(() => document.querySelector('.pr-hello')?.textContent.trim())})`);
     await q.screenshot({ path: 'test-results/practice-fast-web-hub.png' });
+    // practice-offline-open: Firestore can't be reached (the emulator's port refused) when the linked phone opens My game again:
+    // the hub from its copy, marked Offline, and the copy kept; back online, it checks again and the label goes
+    const hello = () => q.evaluate(() => document.querySelector('.pr-hello')?.textContent.replace(/\s+/g, ' ').trim() || document.querySelector('#pr-get .panel')?.textContent.replace(/\s+/g, ' ').trim());
+    await c2.route(/127\.0\.0\.1:8080/, r => r.abort()); await q.reload(); await w(4000);
+    log(`linked, Firestore unreachable: ${await hello()} | copy kept ${await q.evaluate(() => !!localStorage.getItem('mygame-hub'))}`);
+    await c2.unroute(/127\.0\.0\.1:8080/); await q.evaluate(() => dispatchEvent(new Event('online'))); await w(5000);
+    log(`linked, back online: ${await hello()}`);
+    // a phone that isn't linked, Firestore unreachable: it couldn't connect (not "My game opens soon.")
+    { const c4 = await b.newContext({ viewport: { width: 390, height: 844 } }); await c4.addInitScript(() => { window.__CARREAU_EMULATOR = true; });
+      await c4.route(/127\.0\.0\.1:8080/, r => r.abort()); const o = await c4.newPage(); o.on('pageerror', e => errs.push(e.message));
+      await o.goto(base + 'practice/'); await w(4000);
+      log(`not linked, Firestore unreachable: ${await o.evaluate(() => document.querySelector('#pr-get .panel')?.textContent.replace(/\s+/g, ' ').trim().replace(/\s*offline: .*$/, ' | offline: …'))}`);
+      await c4.close(); }
     await AD.evaluate(on => window.__testSetSite({ practice: on }), wasOn); // the switch back as it was (web tests share the emulators)
     await c2.close();
     // Firebase held back 4 s: My game's landing page is drawn without it (Get started waits), the full site waits as before

@@ -1050,14 +1050,24 @@ async function practiceCheck() {
       if (!d) d = await dev();
       PRACTICE.revoked = false;
       if (d.exists()) {
-        const c = await mgRead("playercodes", getDocFromServer(doc(FB.db, "playercodes", String(d.data().code || "-")))).catch(() => null);
+        const c = await mgRead("playercodes", getDocFromServer(doc(FB.db, "playercodes", String(d.data().code || "-")))).catch(e => { if (mgNoAnswer(e)) throw e; return null; });
         if (c?.exists() && c.data().revoked !== true && c.data().id) await Promise.all([mgRead("players", practiceProfile(c.data().id)), mgRead("sessions", watchSessions(c.data().id))]); else PRACTICE.revoked = true;
       }
     }
     if (!PRACTICE.pid) S.practice.stopSessions();
-  } catch (e) { console.warn("my game", e?.code || e); }
-  PRACTICE.loading = false; S.practicePaint?.();
+  } catch (e) {
+    console.warn("my game", e?.code || e);
+    // the server couldn't be reached (practice-offline-open): that's no answer, not "not linked". The page keeps showing the
+    // hub's copy (with "Offline"), or says it couldn't connect; this asks again when the phone is back online, or in 20 s.
+    if (mgNoAnswer(e)) { PRACTICE.failed = "offline: " + (e?.code || e); PRACTICE.checked = false; clearTimeout(PRACTICE.retry); PRACTICE.retry = setTimeout(practiceCheck, 20000); S.practicePaint?.(); return; }
+  }
+  PRACTICE.failed = ""; PRACTICE.loading = false; S.practicePaint?.();
 }
+// a refusal or a missing document is an answer; anything else (unavailable, offline, a timeout) means the server wasn't reached
+const mgNoAnswer = e => !["permission-denied", "not-found", "invalid-argument"].includes(e?.code);
+addEventListener("online", () => { if (PRACTICE.failed && !PRACTICE.checked) practiceCheck(); });
+// the player sessions are saved to: the checked one, or while the check couldn't reach the server, the hub's copy of it
+const pidNow = () => PRACTICE.pid || (h => h && AUTH.user && h.uid === AUTH.user.uid ? h.pid : "")(hubRead());
 // the linked player's sessions, newest first, live while My game is open (practice-chart); null until the first answer.
 // Resolves once that first answer (or a refusal) is in.
 function watchSessions(pid) {
@@ -1083,12 +1093,12 @@ S.practice = {
   // a finished practice session (practice-logger): players/{pid}/sessions/{sid}, written once. The id is made on the phone, so
   // saving again (after a reload, or when the first try did reach the server) finds the session there instead of a second copy.
   async save(d, sid) {
-    const ref = sid ? doc(FB.db, "players", PRACTICE.pid, "sessions", sid) : doc(collection(FB.db, "players", PRACTICE.pid, "sessions"));
+    const pid = pidNow(), ref = sid ? doc(FB.db, "players", pid, "sessions", sid) : doc(collection(FB.db, "players", pid, "sessions"));
     try { await setDoc(ref, Object.assign({}, d, { at: serverTimestamp() })); } // "at" is the server's time
     catch (e) { if (e?.code !== "permission-denied" || !(await getDocFromServer(ref).then(x => x.exists(), () => false))) throw e; }
     return { id: ref.id };
   },
-  async del(sid) { await deleteDoc(doc(FB.db, "players", PRACTICE.pid, "sessions", sid)); },
+  async del(sid) { await deleteDoc(doc(FB.db, "players", pidNow(), "sessions", sid)); },
   // the linked player's sessions, newest first, live while #practice is open (practice-chart); null until the first answer
   sessions() {
     if (!PRACTICE.pid || !FB) return [];
@@ -1619,6 +1629,8 @@ async function moveToFeatured() {
 function watchSite() {
   if (unsubSite || !FB) return;
   unsubSite = onSnapshot(doc(FB.db, "config", "site"), d => {
+    // My game (practice-offline-open): no settings in the phone's own cache isn't the server saying My game is off
+    if (APP_MG && d.metadata.fromCache && !d.exists()) return;
     const was = SITE.openTesting, wasLogin = SITE.organiserLogin;
     SITE.organiserLogin = d.exists() ? d.data().organiserLogin === true : false;
     SITE.openTesting = d.exists() ? d.data().openTesting !== false : true; SITE.teamScoring = d.exists() ? (d.data().teamScoring === true ? true : d.data().teamScoring === "admin" ? "admin" : false) : false; SITE.teamComps = d.exists() ? (d.data().teamScoringComps || {}) : {}; SITE.streaming = d.exists() ? (d.data().streaming === true ? true : d.data().streaming === "admin" ? "admin" : false) : false;

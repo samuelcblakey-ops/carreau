@@ -5004,7 +5004,9 @@ function prList(st) {
 }
 // a guide's Start, tapped before this phone's link is known: it waits (a spinner in the button), then starts or asks for the code
 function prStartWaited() {
-  const id = S.prStartWait; if (!id) return; const st = prState(); if (!st || st.loading) return;
+  const id = S.prStartWait; if (!id) return; const st = prState(); if (!st) return;
+  if (st.loading && st.failed) { S.prStartWait = null; toast("Couldn't connect. Check your internet connection and reload."); return; } // practice-offline-open
+  if (st.loading) return;
   S.prStartWait = null; if (S.liveRoute?.sc !== id || S.liveRoute?.go) return;
   if (st.name) location.hash = "#practice." + id + ".go"; else { S.prBack = id; location.hash = "#practice"; setTimeout(() => prJump("pr-get"), 120); }
 }
@@ -5020,7 +5022,7 @@ function practiceBoxHtml() {
     const { list, updating } = prList(st), all = (list || []).slice().sort((a, b) => prAt(b) - prAt(a));
     if (S.liveRoute?.ssid) { const sv = all.find(x => x.id === S.liveRoute.ssid), ss = sv && prSession(sv.sc); // a saved session, read-only (practice-chart)
       if (ss) return prSummaryHtml(ss, { sc: ss.id, sid: sv.id, doc: sv }, true); if (!list) return `<div class="empty">Loading…</div>`; }
-    return `<div class="stack" id="pr-linked" style="gap:18px"><div class="stack" style="gap:2px"><h3 class="pr-hello">${trAround("Hello, {x}", `<span data-notr>${esc(st.name)}</span>`)}${updating ? ` <small class="pr-upd" id="pr-upd">Updating…</small>` : ""}</h3><a class="pr-howlink" href="#practice.how">How My game works</a></div>${mgInstallHtml(true)}${prCarryHtml()}
+    return `<div class="stack" id="pr-linked" style="gap:18px"><div class="stack" style="gap:2px"><h3 class="pr-hello">${trAround("Hello, {x}", `<span data-notr>${esc(st.name)}</span>`)}${updating ? ` <small class="pr-upd" id="pr-upd">${st.failed ? "Offline" : "Updating…"}</small>` : ""}</h3><a class="pr-howlink" href="#practice.how">How My game works</a></div>${mgInstallHtml(true)}${prCarryHtml()}
       ${prChartHtml(all)}
       ${prLibraryHtml()}${prRecentHtml(all)}</div>
     <div><button type="button" class="btn sm ghost" data-act="pr-unlink">Not you? Use a different code</button></div>`; }
