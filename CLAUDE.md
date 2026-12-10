@@ -39,7 +39,7 @@ scripts/setup.sh      # packages, browser, build; says whether this session can 
   - In keys, `{n}` stands for a number and `{x}` for any text.
   - Wrap names and codes that must stay as they are in an element with `data-notr`.
   - `node scripts/i18n-check.js` lists anything missing; `check.sh` runs it.
-- **Wording**: pistes (not courts), mènes, organiser, Barrage (the group stage), Draw & results.
+- **Wording**: pistes (not courts), mènes, organiser, Barrage (the group stage), Draw & results, markers (not chalk).
 - **Roles**: organisers run and archive their competitions; only the admin deletes. Players and spectators see the draw and results only.
 - **Phones first**: controls at least 44 px, text boxes 16 px (no iPhone zoom), 390 px wide with no sideways scrolling.
 - **Rules changes** go live on merge. Cover each one with a web test that tries both what's allowed and what's denied.
