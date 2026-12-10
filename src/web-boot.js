@@ -842,6 +842,10 @@ const GUIDES = [
   // for followers, not organisers: opened from the Pick the Winner page and /worlds2026#guide (pick-game-guide-video); no sound
   { id: "pick", title: "How to play Pick the Winner", len: "1½ min", file: "videos/pick-the-winner", desc: "",
     cta: "Watch how to play" },
+  // for players: opened from My game's landing page and hub, and /practice/#practice.guide (practice-guide-video); no sound
+  { id: "mygame", title: "How My game works", len: "2 min", file: "videos/my-game",
+    desc: "For players: enter your player code, pick a session, log every boule with one tap and watch your chart grow.",
+    cta: "Watch how My game works" },
 ];
 const guideOf = id => GUIDES.find(g => g.id === id);
 S.guideLink = id => { const g = guideOf(id); return g ? `<button type="button" class="btn sm ghost guide-btn" data-act="guide-play" data-id="${g.id}"><span class="gi" aria-hidden="true">▶</span><span>${g.cta}</span></button>` : ""; };
@@ -870,7 +874,11 @@ const guideInert = on => document.querySelectorAll(".skip, header.app, #main, #f
 function closeGuide() {
   const el = document.getElementById("guide-modal"); if (!el) return; el.querySelector("video")?.pause(); el.remove(); guideInert(false);
   const back = guideBack && document.querySelector(guideBack); guideBack = null; if (back && back.getClientRects().length) back.focus({ preventScroll: true });
+  // opened from #practice.guide: closing it leaves My game's own address, so a reload doesn't play it again
+  if (S.liveRoute?.guide) { history.replaceState(null, "", "#practice"); S.liveRoute = parseLiveHash(); }
 }
+// #practice.guide (practice-guide-video): My game with its video playing, over the landing page or the player's hub
+const mgGuide = () => { if (S.liveRoute?.guide && !document.getElementById("guide-modal")) openGuide("mygame"); };
 document.addEventListener("keydown", e => { if (e.key === "Escape" && document.getElementById("guide-modal")) closeGuide(); });
 
 /* ---------- organiser login ---------- */
@@ -1694,7 +1702,7 @@ async function handleHash() {
       catch (e) { console.warn("organiser link", e?.code || e); toast("That organiser link didn't work. Ask for a new one."); }
       if (S.calPage) { S.calPage.deepFor = null; S.calPage.mine = null; S.calPage.codes = {}; }
     }
-    if (lr.view === "streams" || lr.view === "hof" || lr.view === "cal" || lr.view === "practice") { liveWatch(); render(); return; }
+    if (lr.view === "streams" || lr.view === "hof" || lr.view === "cal" || lr.view === "practice") { liveWatch(); render(); mgGuide(); return; }
     if (lr.code) { history.replaceState(null, "", location.hash.replace("." + lr.code, "")); S.pendingLiveJoin = { tid: lr.tid, code: lr.code }; }
     if (lr.tid !== S.tid) { S.tid = lr.tid; S.matches = {}; restart(); } else if (S.pendingLiveJoin) watchRole();
     liveWatch(); render(); return;
@@ -1815,7 +1823,7 @@ const fbFailed = e => { console.error(e); toast("Couldn't connect. Check your in
 // My game never spins for ever: if Firebase can't load, or this phone's check hasn't answered in 15 s, Get started says it
 // couldn't connect, with a Reload button and a short reason (it still fills in as normal if the answer comes later)
 const mgFailed = why => { if (PRACTICE.loading || !SITE.loaded) { PRACTICE.failed = why; S.practicePaint?.(); } };
-if (APP_MG) { S.liveRoute = parseLiveHash(); render(); loadLang(I18N.lang).finally(render);
+if (APP_MG) { S.liveRoute = parseLiveHash(); render(); loadLang(I18N.lang).finally(() => { render(); mgGuide(); }); // the video doesn't wait for Firebase
   FB_READY.then(boot, e => { console.error(e); mgFailed("load: " + String(e?.message || e).slice(0, 160)); });
   setTimeout(() => mgFailed(`timeout: firebase ${!!FB} | signed in ${!!AUTH.user} | settings ${SITE.loaded} | player ${PRACTICE.checked ? "asked" : "not asked"}`), 15000); }
 else Promise.all([loadLang(I18N.lang), FB_READY]).then(() => { render(); boot(); }, fbFailed);
