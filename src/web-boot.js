@@ -388,7 +388,8 @@ S.permFn = t => {
   if (!AUTH.user || !t) return { edit: false, score: false };
   // open testing lets guests run competitions they open, except the examples (listed), which stay view-only.
   // With organiser login on, only a logged-in organiser (for competitions made with their code), the admin, and organiser-link holders can change things.
-  const r = isAdmin() ? "edit" : loginMode() ? (byMyOrg(t) ? "edit" : ROLE[t.id])
+  // owner-keeps: the admin can let the device that made a competition before organiser login keep control of it
+  const r = isAdmin() ? "edit" : loginMode() ? (byMyOrg(t) || (isOwner(t) && t.ownerKeeps === true) ? "edit" : ROLE[t.id])
     : isOwner(t) || (SITE.openTesting && !t.listed) ? "edit" : ROLE[t.id];
   return { edit: r === "edit", score: r === "edit" || r === "score" };
 };
@@ -563,6 +564,8 @@ const sharingPanel = t => {
     ${l.edit ? `${copyRow("share-edit", "Organiser link", l.edit, `Gives full control, including registration, setup, draws and scores. Keep it to your organising team, and keep a copy for yourself in case you change device. Organiser code: <b>${esc(CODES[t.id].edit)}</b>`)}` : `<p class="small muted">Loading the private codes…</p>`}
     <label class="chk"><input type="checkbox" data-check="featured" ${t.featured ? "checked" : ""}> Show this competition on the site's front page</label>
     <p class="small muted">It's listed under Featured, above the examples. Nothing else changes: you run it as before, and spectators can't change anything.</p>
+    ${isAdmin() && loginMode() && t.ownerUid && !isOwner(t) ? `<label class="chk"><input type="checkbox" data-check="ownerKeeps" ${t.ownerKeeps ? "checked" : ""}> Let the device that made it keep control</label>
+    <p class="small muted">Admin only. For a competition made before organiser login: the phone or computer that made it can run it again without a code. Nothing else changes.</p>` : ""}
   </div>`;
 };
 S.extraAction = async (act, a) => {

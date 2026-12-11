@@ -55,13 +55,16 @@ service cloud.firestore {
     function orgIdNew(v) { return v is string && (loginOn() ? (v != '' && v == myOrg()) : orgIdOk(v)); }
     // examples (listed) are view-only for visitors even in open testing; with organiser login on, only logged-in organisers
     // (for their own code's competitions), organiser-link holders and the admin can change anything
+    // owner-keeps: the admin let the device that made this competition (before organiser login) keep control of it
+    function ownerKept(tid) { return owns(tid) && get(tdoc(tid)).data.get('ownerKeeps', false) == true; }
     function canEdit(tid) { return isAdmin() || role(tid) == 'edit'
-                                   || (loginOn() ? orgEdits(tid)
+                                   || (loginOn() ? (orgEdits(tid) || ownerKept(tid))
                                                  : (owns(tid) || (signedIn() && openTesting() && get(tdoc(tid)).data.get('listed', false) != true))); }
-    // the competition's own organisers: the device that made it (organiser login off), an organiser link, or its organiser code
-    function organiser(tid) { return role(tid) == 'edit' || (loginOn() ? orgEdits(tid) : owns(tid)); }
+    // the competition's own organisers: the device that made it (organiser login off, or ownerKeeps), an organiser link, or its organiser code
+    function organiser(tid) { return role(tid) == 'edit' || (loginOn() ? (orgEdits(tid) || ownerKept(tid)) : owns(tid)); }
     // listed (example) is the admin's alone; featured is for the admin or the competition's organisers, and must be true or false
-    function flagsOk(tid) { return (isAdmin() || request.resource.data.get('listed', false) == resource.data.get('listed', false))
+    function flagsOk(tid) { return (isAdmin() || (request.resource.data.get('listed', false) == resource.data.get('listed', false)
+                                                  && request.resource.data.get('ownerKeeps', false) == resource.data.get('ownerKeeps', false)))
                                    && request.resource.data.get('featured', false) is bool
                                    && (isAdmin() || organiser(tid) || request.resource.data.get('featured', false) == resource.data.get('featured', false)); }
     function canScore(tid) { return canEdit(tid) || role(tid) == 'score'; }
@@ -122,7 +125,8 @@ service cloud.firestore {
       // a new competition: a Pick the Winner game (pick, pickClose) is the admin's alone, from the start too (rules-login-gaps)
       allow create: if signedIn() && request.resource.data.ownerUid == request.auth.uid
                     && (isAdmin() || (request.resource.data.get('orgCode', '') == '' && orgIdNew(request.resource.data.get('orgId', ''))))
-                    && (isAdmin() || request.resource.data.get('listed', false) != true) && request.resource.data.get('featured', false) is bool
+                    && (isAdmin() || (request.resource.data.get('listed', false) != true && request.resource.data.get('ownerKeeps', false) != true))
+                    && request.resource.data.get('featured', false) is bool
                     && (isAdmin() || !request.resource.data.keys().hasAny(['pick', 'pickClose']));
       // a Pick the Winner game (pick, pickClose) is set up by the admin only (pick-game-admin-only)
       allow update: if ((canEdit(tid) && resource.data.get('archived', false) != true) || isAdmin()) && flagsOk(tid)
