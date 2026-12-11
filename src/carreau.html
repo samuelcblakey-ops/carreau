@@ -3571,14 +3571,43 @@ function withPending(t) {
   return x;
 }
 const dropPending = (tid, job) => { PENDING[tid] = (PENDING[tid] || []).filter(j => j !== job); };
+// One merge at a time per competition (merge-queue): changes made while one is on its way go together in the next
+// transaction, each merged in order onto the server's copy. Many quick taps on one phone (a registration desk checking
+// 47 players in) then take a few transactions instead of one each, and never race each other: on 11 Dec, 46 taps as
+// separate transactions lost 1 to 4 check-ins, when too many collided and fell back to the plain write.
+const MERGING = {};
+function mergeQueued(tid) {
+  if (MERGING[tid]) return;
+  MERGING[tid] = (async () => {
+    for (;;) {
+      const jobs = (PENDING[tid] || []).filter(j => !j.sent); if (!jobs.length) break;
+      jobs.forEach(j => j.sent = true);
+      let tries = 0;
+      for (;;) {
+        try {
+          await S.store.mergeTournament(tid, server => { let x = server; const out = {};
+            for (const j of jobs) { const p = mergeComp(j.base, j.mine, x); Object.assign(out, p); x = Object.assign({}, x, p); Object.keys(p).forEach(k => p[k] === undefined && delete x[k]); }
+            return out; });
+          jobs.forEach(j => j.done(null)); break;
+        } catch (e) {
+          // the other organisers kept the copy moving (Firestore already tried 5 times): try again, rather than overwrite them
+          if (e?.code === "aborted" && ++tries < 4) { await new Promise(r => setTimeout(r, 300 * tries)); continue; }
+          jobs.forEach(j => j.done(e)); break;
+        }
+      }
+    }
+  })().finally(() => { MERGING[tid] = null; if ((PENDING[tid] || []).some(j => !j.sent)) mergeQueued(tid); });
+}
 async function saveT(t) {
   const base = fieldBase(t); t.updated = Date.now(); S.tournaments[t.id] = t; render();
   if (!base) { await S.store.setTournament(t); return; }
   // online: merged onto the server's latest copy; offline, or no answer from the server: the changed fields as they are
   if (S.store.mergeTournament && navigator.onLine !== false) {
-    const tid = t.id, job = { base, mine: t }; (PENDING[tid] = PENDING[tid] || []).push(job);
-    try { await S.store.mergeTournament(tid, server => mergeComp(base, t, server)); }
-    catch (e) { dropPending(tid, job); if (!["unavailable", "aborted", "deadline-exceeded"].includes(e?.code)) throw e; await S.store.updateTournament(tid, changedFields(base, t)); return; }
+    const tid = t.id; let done; const res = new Promise(r => done = r);
+    const job = { base, mine: t, done }; (PENDING[tid] = PENDING[tid] || []).push(job);
+    mergeQueued(tid);
+    const e = await res;
+    if (e) { dropPending(tid, job); if (!["unavailable", "aborted", "deadline-exceeded"].includes(e?.code)) throw e; await S.store.updateTournament(tid, changedFields(base, t)); return; }
     job.saved = true;
     setTimeout(() => { if (!(PENDING[tid] || []).includes(job)) return; dropPending(tid, job);
       if (SERVER_COPY[tid] && S.tournaments[tid]) { S.tournaments[tid] = withPending(SERVER_COPY[tid]); renderSoon(); } }, 5000);

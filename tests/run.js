@@ -889,6 +889,7 @@ const SUITES = {
       /use mine: every screen 13-5 \| corrected true$/m, /two results together: one kept on every screen true \| other phone asked true \| still organiser true$/m,
       /knockout: semi-final has the kept winner true$/m, /rules: stale ver permission-denied \| next ver allowed true \| write without ver allowed true$/m,
       /live desk running score still saves: true$/m, /^errs \[\]$/m],
+    'web-quick-checkin.js': [/46 quick check-ins on one phone: taps missed 0 \| on the server 46 \| this phone 46 \| other phone 46$/m, /^errs \[\]$/m],
     'web-race-edits.js': [/setup and check-in together, 5 tries: both kept 5 of 5/, /late check-in during the draw: kept true \| round 1 games 6/,
       /offline setup change after sync: kept true \| B's check-in kept true/, /^errs \[\]$/m],
     'web-offline.js': [/online light: live Live/, /offline light: off Offline/, /offline save closes at once: true \| score shown: true 13-5/, /waiting light: off Offline · \d+ waiting to sync/, /three waiting: off Offline · 3 waiting to sync/, /offline reload: Offline · 3 waiting/,
