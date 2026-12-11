@@ -55,11 +55,15 @@ service cloud.firestore {
     function orgIdNew(v) { return v is string && (loginOn() ? (v != '' && v == myOrg()) : orgIdOk(v)); }
     // examples (listed) are view-only for visitors even in open testing; with organiser login on, only logged-in organisers
     // (for their own code's competitions), organiser-link holders and the admin can change anything
+    // TEMPORARY, one competition only (t9jw2j7e, Sun 13 Dec 2026): it was made before organiser login and its organiser has no
+    // code, so the device that made it keeps running it until the end of Monday 14 Dec. Remove this (and ONE_OFF_OWNER in
+    // src/web-boot.js) after the event.
+    function oneOffOwner(tid) { return tid == 't9jw2j7e' && request.time < timestamp.date(2026, 12, 15) && owns(tid); }
     function canEdit(tid) { return isAdmin() || role(tid) == 'edit'
-                                   || (loginOn() ? orgEdits(tid)
+                                   || (loginOn() ? (orgEdits(tid) || oneOffOwner(tid))
                                                  : (owns(tid) || (signedIn() && openTesting() && get(tdoc(tid)).data.get('listed', false) != true))); }
     // the competition's own organisers: the device that made it (organiser login off), an organiser link, or its organiser code
-    function organiser(tid) { return role(tid) == 'edit' || (loginOn() ? orgEdits(tid) : owns(tid)); }
+    function organiser(tid) { return role(tid) == 'edit' || (loginOn() ? (orgEdits(tid) || oneOffOwner(tid)) : owns(tid)); }
     // listed (example) is the admin's alone; featured is for the admin or the competition's organisers, and must be true or false
     function flagsOk(tid) { return (isAdmin() || request.resource.data.get('listed', false) == resource.data.get('listed', false))
                                    && request.resource.data.get('featured', false) is bool
