@@ -384,11 +384,16 @@ const fieldPatch = p => Object.fromEntries(Object.entries(p).map(([k, v]) => [k,
 const matchData = d => { const m = d.data({ serverTimestamps: "estimate" }); const at = m.proposal?.at; if (at && typeof at.toMillis === "function") m.proposal.at = at.toMillis();
   if (m.verAt && typeof m.verAt.toMillis === "function") m.verAt = m.verAt.toMillis(); return m; }; // verAt: when a result was saved (race-scores)
 const isOwner = t => !!(AUTH.user && t && t.ownerUid === AUTH.user.uid);
+// TEMPORARY, one competition only: Movember in December (Sun 13 Dec 2026) was made before organiser login and its organiser has
+// no code, so the device that made it keeps running it until the end of Monday 14 Dec (matches oneOffOwner in firestore.rules).
+// Remove both after the event.
+const ONE_OFF_OWNER = { t9jw2j7e: Date.UTC(2026, 11, 15) };
+const oneOffOwner = t => isOwner(t) && Date.now() < (ONE_OFF_OWNER[t.id] || 0);
 S.permFn = t => {
   if (!AUTH.user || !t) return { edit: false, score: false };
   // open testing lets guests run competitions they open, except the examples (listed), which stay view-only.
   // With organiser login on, only a logged-in organiser (for competitions made with their code), the admin, and organiser-link holders can change things.
-  const r = isAdmin() ? "edit" : loginMode() ? (byMyOrg(t) ? "edit" : ROLE[t.id])
+  const r = isAdmin() ? "edit" : loginMode() ? (byMyOrg(t) || oneOffOwner(t) ? "edit" : ROLE[t.id])
     : isOwner(t) || (SITE.openTesting && !t.listed) ? "edit" : ROLE[t.id];
   return { edit: r === "edit", score: r === "edit" || r === "score" };
 };
