@@ -13,10 +13,12 @@ const AUTH = { user: null, ready: false };
 // organiser login (site switch, off by default): this device's code and what it unlocks; the admin's list of codes
 const ORG = { code: null, info: null, busy: false, err: "" };  // info: { label, expiresAt (ms), revoked, id }
 const ORG_DAYS = 3;
+// a code that never expires ends in 2999 (org-code-never-expires): the rules and pages already open only ever compare dates
+const ORG_NEVER = Date.UTC(2999, 0, 1), neverEnds = ms => ms >= ORG_NEVER;
 // how a newcomer gets a code (login-need-a-code): Sam takes organisers' questions on WhatsApp (the number on the Season Calendar
 // guide's end card). wa: the wa.me number, show: as printed
 const ORG_HELP = { wa: "447411007845", show: "+44 7411 007845" };
-let unsubOrg = null, unsubOrgCode = null, unsubOrgCodes = null; const ORGCODES = { list: null, label: "", made: null };
+let unsubOrg = null, unsubOrgCode = null, unsubOrgCodes = null; const ORGCODES = { list: null, label: "", made: null, never: false }; // never: the "How long it lasts" choice for the next code
 const orgActive = () => !!(ORG.code && ORG.info && !ORG.info.revoked && ORG.info.expiresAt > Date.now());
 // the logged-in code's id (orgcodes/{code}.id): public documents carry this, never the code itself (orgcode-private)
 const orgId = () => orgActive() ? ORG.info.id || "" : "";
@@ -623,10 +625,15 @@ S.extraAction = async (act, a) => {
     return;
   }
   if (act === "org-make") { await makeOrgCode(); return; }
+  if (act === "org-never") {
+    try { await updateDoc(doc(FB.db, "orgcodes", a.dataset.code), { expiresAt: new Date(ORG_NEVER) }); toast(`Code ${a.dataset.code} never expires now.`); } // i18n-ok: admin only
+    catch (e) { console.error(e); toast("That change didn't save."); }
+    return;
+  }
   if (act === "org-revoke" || act === "org-extend" || act === "org-restore") {
     const ref = doc(FB.db, "orgcodes", a.dataset.code);
     const patch = act === "org-revoke" ? { revoked: true } : act === "org-restore" ? { revoked: false } : { expiresAt: new Date(Math.max(Date.now(), +a.dataset.exp || 0) + ORG_DAYS * 864e5) };
-    try { await updateDoc(ref, patch); toast(act === "org-revoke" ? "Code revoked. It stops working straight away." : act === "org-restore" ? "Code restored." : `Code extended by ${ORG_DAYS} days.`); }
+    try { await updateDoc(ref, patch); toast(act === "org-revoke" ? "Code revoked. It stops working straight away." : act === "org-restore" ? "Code restored." : +a.dataset.exp ? `Code extended by ${ORG_DAYS} days.` : `Code now ends in ${ORG_DAYS} days.`); } // i18n-ok: admin only
     catch (e) { console.error(e); toast("That change didn't save."); }
     return;
   }
@@ -937,7 +944,7 @@ function loginView() {
     return `<div class="stack" style="max-width:640px"><div class="spread"><h2>Organiser</h2>${back}</div>
       <div class="panel stack ${ok ? "" : "rp-live"}">
         ${ORG.info.label ? `<div class="eyebrow" data-notr>${esc(ORG.info.label)}</div>` : ""}
-        <p class="org-state">${ok ? `${trAround("You're logged in with code {x}.", `<b data-notr>${esc(ORG.code)}</b>`)} ${trAround2("It works until {x} ({x} left).", `<b data-notr>${esc(dayTime(ORG.info.expiresAt))}</b>`, `<span data-notr>${esc(until(ORG.info.expiresAt))}</span>`)}`
+        <p class="org-state">${ok ? `${trAround("You're logged in with code {x}.", `<b data-notr>${esc(ORG.code)}</b>`)} ${neverEnds(ORG.info.expiresAt) ? `<span>Your code doesn't expire.</span>` : trAround2("It works until {x} ({x} left).", `<b data-notr>${esc(dayTime(ORG.info.expiresAt))}</b>`, `<span data-notr>${esc(until(ORG.info.expiresAt))}</span>`)}`
           : ORG.info.revoked ? trAround("Code {x} has been switched off by the admin.", `<b data-notr>${esc(ORG.code)}</b>`)
           : trAround2("Code {x} expired on {x}.", `<b data-notr>${esc(ORG.code)}</b>`, `<span data-notr>${esc(dayTime(ORG.info.expiresAt))}</span>`)}</p>
         <p class="small muted">${ok ? "You can create competitions and run them. Log in with the same code on another phone or laptop and you'll see the same competitions there." : "Your competitions are kept and everyone can still follow them, but they can't be changed any more. Ask the admin for a new code if you need more time."}</p>
@@ -950,7 +957,7 @@ function loginView() {
   return `<div class="stack" style="max-width:560px"><div class="spread"><h2>Organiser login</h2>${back}</div>
     <div class="panel stack">
       ${!loginMode() ? `<div class="notice">Organiser login is switched off, so this page isn't live yet. You're seeing it because you're the admin.</div>` : ""}
-      <p>Enter the organiser code you were given. Codes last ${ORG_DAYS} days.</p>
+      <p>Enter the organiser code you were given.</p>
       <input type="text" id="org-code" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="e.g. K7RM2QXP" value="${esc(ORG.prefill || "")}" style="font-size:22px;letter-spacing:.12em;text-transform:uppercase">
       ${ORG.err ? `<div class="notice">${esc(ORG.err)}</div>` : ""}
       <div><button class="btn primary" data-act="org-login" ${ORG.busy ? "disabled" : ""}>${ORG.busy ? "Checking…" : "Log in"}</button></div>
@@ -969,28 +976,29 @@ function watchOrgCodes() {
 }
 async function makeOrgCode() {
   const label = (document.getElementById("org-label")?.value || "").trim().slice(0, 60);
-  const code = newCode(); const now = Date.now();
-  try { await setDoc(doc(FB.db, "orgcodes", code), { label, id: newOrgId(), createdAt: new Date(now), expiresAt: new Date(now + ORG_DAYS * 864e5), revoked: false, by: AUTH.user.email || "" });
-    ORGCODES.made = code; ORGCODES.label = ""; toast(`Code ${code} created, valid for ${ORG_DAYS} days.`); render(); }
+  const code = newCode(); const now = Date.now(), never = document.getElementById("org-lasts")?.value === "never";
+  try { await setDoc(doc(FB.db, "orgcodes", code), { label, id: newOrgId(), createdAt: new Date(now), expiresAt: new Date(never ? ORG_NEVER : now + ORG_DAYS * 864e5), revoked: false, by: AUTH.user.email || "" });
+    ORGCODES.made = code; ORGCODES.label = ""; ORGCODES.never = false; toast(never ? `Code ${code} created. It never expires.` : `Code ${code} created, valid for ${ORG_DAYS} days.`); render(); } // i18n-ok: admin only
   catch (e) { console.error(e); toast("Couldn't create the code."); }
 }
+document.addEventListener("change", e => { if (e.target.id === "org-lasts") ORGCODES.never = e.target.value === "never"; }); // kept through a redraw
 function orgAdminPanel() {
   watchOrgCodes();
   const list = (ORGCODES.list || []).slice().sort((a, b) => b.createdAt - a.createdAt); const now = Date.now();
-  const state = c => c.revoked ? ["Revoked", ""] : c.expiresAt > now ? [`${until(c.expiresAt)} left`, "playing"] : ["Expired", ""];
+  const state = c => c.revoked ? ["Revoked", ""] : neverEnds(c.expiresAt) ? ["Never expires", "playing"] : c.expiresAt > now ? [`${until(c.expiresAt)} left`, "playing"] : ["Expired", ""];
   return `<div class="panel stack" id="adm-org">
       <div class="spread"><h3>Organiser login</h3><span class="pill ${loginMode() ? "playing" : ""}">${loginMode() ? "Live" : "Off"}</span></div>
       <p class="muted">${loginMode() ? "Live: only organisers who log in with a code you give them can create competitions. Everyone else can follow competitions and view the examples. Open testing doesn't apply while this is on." : `Off: nothing changes for visitors (${SITE.openTesting ? "open testing applies" : "open testing is off"}). You can make codes now and test the login page at <a href="#login">#login</a> before going live.`}</p>
       <div><button class="btn ${loginMode() ? "" : "primary"}" data-act="organiser-login" data-on="${loginMode() ? "0" : "1"}">${loginMode() ? "Turn organiser login off" : "Make organiser login live"}</button></div>
       <h3 style="margin-top:8px">Organiser codes</h3>
-      <p class="small muted">Each code works for ${ORG_DAYS} days from when you create it. Competitions are saved against the code, so the organiser sees them on any device they log in on. Give the organiser the code or the login link.</p>
-      <div class="row" style="flex-wrap:wrap;gap:6px"><input id="org-label" placeholder="Who it's for, e.g. Bristol PC · Spring Triples" value="${esc(ORGCODES.label)}" style="max-width:320px"><button class="btn primary" data-act="org-make">Create a code</button></div>
+      <p class="small muted" data-notr>A code works for ${ORG_DAYS} days from when you create it, or until you revoke it if you choose Never expires. Competitions are saved against the code, so the organiser sees them on any device they log in on. Give the organiser the code or the login link.</p>
+      <div class="row" data-notr style="flex-wrap:wrap;gap:6px"><input type="text" id="org-label" placeholder="Who it's for, e.g. Bristol PC · Spring Triples" value="${esc(ORGCODES.label)}" style="max-width:320px"><select id="org-lasts" aria-label="How long the code lasts" style="width:auto"><option value="days">Lasts ${ORG_DAYS} days</option><option value="never" ${ORGCODES.never ? "selected" : ""}>Never expires</option></select><button class="btn primary" data-act="org-make">Create a code</button></div>
       ${ORGCODES.made ? `<div class="notice stack" style="gap:6px"><b>New code: <span data-notr style="letter-spacing:.12em">${esc(ORGCODES.made)}</span></b>${copyRow("org-link", "Login link", `${base()}#login.${ORGCODES.made}`, "Opens the organiser login with the code filled in.")}</div>` : ""}
       ${ORGCODES.list === null ? `<p class="small muted">Loading codes…</p>` : !list.length ? `<p class="small muted">No codes yet.</p>` : list.map(c => { const [st, cls] = state(c); return `<div class="erow">
-        <div class="who"><b data-notr style="letter-spacing:.08em">${esc(c.code)}</b><span class="small muted"><span data-notr>${esc(c.label || "No label")}</span> · created ${when(c.createdAt)} · ${c.expiresAt > now ? "expires" : "expired"} ${when(c.expiresAt)} · ${Object.values(S.tournaments).filter(t => c.id && t.orgId === c.id).length} competitions</span>${noteText("codes", c.code)}</div>
+        <div class="who"><b data-notr style="letter-spacing:.08em">${esc(c.code)}</b><span class="small muted"><span data-notr>${esc(c.label || "No label")}</span> · created ${when(c.createdAt)} · ${neverEnds(c.expiresAt) ? "never expires" : `${c.expiresAt > now ? "expires" : "expired"} ${when(c.expiresAt)}`} · ${Object.values(S.tournaments).filter(t => c.id && t.orgId === c.id).length} competitions</span>${noteText("codes", c.code)}</div>
         <span class="pill ${cls}">${st}</span>
         ${noteBtn("codes", c.code)}
-        ${c.revoked ? `<button class="btn sm" data-act="org-restore" data-code="${esc(c.code)}">Restore</button>` : `<button class="btn sm" data-act="org-extend" data-code="${esc(c.code)}" data-exp="${c.expiresAt}">+${ORG_DAYS} days</button><button class="btn sm danger" data-act="org-revoke" data-code="${esc(c.code)}">Revoke</button>`}
+        ${c.revoked ? `<button class="btn sm" data-act="org-restore" data-code="${esc(c.code)}">Restore</button>` : `${neverEnds(c.expiresAt) ? `<button class="btn sm" data-act="org-extend" data-code="${esc(c.code)}" data-exp="0">End in ${ORG_DAYS} days</button>` : `<button class="btn sm" data-act="org-extend" data-code="${esc(c.code)}" data-exp="${c.expiresAt}">+${ORG_DAYS} days</button><button class="btn sm" data-act="org-never" data-code="${esc(c.code)}">Never expires</button>`}<button class="btn sm danger" data-act="org-revoke" data-code="${esc(c.code)}">Revoke</button>`}
         ${noteEdit("codes", c.code)}</div>`; }).join("")}
     </div>`;
 }
