@@ -89,6 +89,27 @@ const { chromium } = require('playwright');
   log('after revoke edit:', await O.evaluate(async () => { const S = window.__carreau.S; const t = JSON.parse(JSON.stringify(S.tournaments[S.tid])); t.name = 'after'; try { await S.store.setTournament(t); return 'WROTE'; } catch (e) { return 'blocked ' + e.code; } }), '| new button', await newBtn(O));
   await O.goto(W + '#login'); await w(1500); log('after revoke page:', (await text(O, 'main .panel')).includes('switched off by the admin'));
 
+  // org-code-never-expires: a code made to never expire logs in and creates; an existing code can be switched to it and back
+  await AD.fill('#org-label', 'Forever PC'); await AD.selectOption('#org-lasts', 'never');
+  await AD.evaluate(() => window.__carreau.render?.()); await AD.click('[data-act="org-make"]'); await w(1500);
+  const fc = await AD.evaluate(() => document.querySelector('#adm-org .notice b span').textContent.trim());
+  const row = c => AD.evaluate(c => document.querySelector(`#adm-org [data-act="org-revoke"][data-code="${c}"]`).closest('.erow').innerText.replace(/\s+/g, ' '), c);
+  log('never code row:', /Forever PC · created .* · never expires · 0 competitions/.test(await row(fc)), '| pill and button', /Never expires.*End in 3 days/i.test(await row(fc)), '| choice back to 3 days', await AD.inputValue('#org-lasts') === 'days');
+  const F = await mk('forever'); await F.setViewportSize({ width: 390, height: 844 }); await F.goto(W + '#login.' + fc); await w(3000);
+  log('never code login page:', (await text(F, 'main .org-state')).replace(fc, 'CODE'));
+  await F.screenshot({ path: 'test-results/org-never-login.png' });
+  log('never code creates:', await tryNew(F, { orgId: (await AD.evaluate(c => window.__testRaw.get('orgcodes/' + c), fc)).id }));
+  await AD.click(`[data-act="org-extend"][data-code="${fc}"]`); await w(1200);
+  log('back to 3 days:', /3 days left/i.test(await row(fc)), '| login page', /It works until .* \(3 days left\)/.test(await text(F, 'main .org-state')));
+  await AD.click('[data-act="org-never"][data-code="OLDCODE1"]'); await w(1200);
+  log('expired code set to never:', /never expires/.test(await row('OLDCODE1')), '| logs in', await V.evaluate(async () => { try { await window.__testRaw.set('organisers/' + window.__testUid(), { code: 'OLDCODE1', at: Date.now() }); return 'ok'; } catch (e) { return 'blocked ' + e.code; } }));
+  await AD.click('[data-act="org-revoke"][data-code="OLDCODE1"]'); await w(1200);
+  log('revoked never code creates:', await tryNew(V, {}));
+  await (await AD.$('#adm-org')).screenshot({ path: 'test-results/org-never-admin.png' });
+  await AD.setViewportSize({ width: 390, height: 844 }); await w(400);
+  log('admin phone: sideways scroll', await AD.evaluate(() => document.documentElement.scrollWidth > innerWidth));
+  await (await AD.$('#adm-org')).screenshot({ path: 'test-results/org-never-admin-phone.png' }); await AD.setViewportSize({ width: 1100, height: 900 });
+
   // switch it off again: back to open testing for everyone
   await AD.goto(W + '#admin'); await w(2500); await AD.click('[data-act="organiser-login"]'); await w(2000);
   await V.goto(W); await w(3000); log('off again: visitor new button', await newBtn(V));

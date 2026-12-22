@@ -12,7 +12,7 @@ const { chromium } = require('playwright');
     const keys = ["Only organisers and scorers enter scores.",
       "Only checked-in clubs go into the draw, so the format and the number of games are worked out from who has actually turned up.",
       "The draw has been made, so new entries and check-ins won't be included. Withdrawn clubs stay in the draw already made.",
-      "Nations Cup", "Enter the organiser code you were given. Codes last 3 days.",
+      "Nations Cup", "Enter the organiser code you were given.", "Your code doesn't expire.",
       "Just following a competition? You don't need a code: open the link the organiser sent you.",
       "Organiser login isn't switched on yet. For now, anyone can create a competition from the competition menu.",
       "You can create competitions and run them. Log in with the same code on another phone or laptop and you'll see the same competitions there.",
@@ -24,7 +24,7 @@ const { chromium } = require('playwright');
     for (const l of ["fr", "es", "it", "de", "nl", "pt", "th"]) {
       await lang(l);
       const left = keys.filter(k => C.tr(k) === k);
-      const kept = C.tr("You're logged in with code K7RM2QXP.").includes("K7RM2QXP") && C.tr("Enter the organiser code you were given. Codes last 3 days.").includes("3")
+      const kept = C.tr("You're logged in with code K7RM2QXP.").includes("K7RM2QXP")
         && C.tr("Code K7RM2QXP expired on Tue 8 Dec.").includes("Tue 8 Dec");
       L.push(`${l}: untranslated ${left.length ? left.join(' / ') : 'none'} | names and numbers kept ${kept}`);
     }
