@@ -47,7 +47,9 @@ const { chromium } = require('playwright');
   log('calendar page opens:', await p.evaluate(() => document.querySelector('#guide-modal video')?.getAttribute('src') + ' | ' + document.querySelector('#guide-modal h3')?.textContent));
   await p.click('#guide-modal [data-act="guide-close"]'); await w(300);
   // the Pick the Winner guide (pick-game-guide-video): listed with its length, poster and video served, and the player opens it
-  await p.evaluate(() => { location.hash = 'guides'; }); await w(600);
+  // it's listed only while an event has the game's tab (pick-game-off-worlds), so give the event one
+  await p.evaluate(() => { window.SN_EVENTS[0].tabs.push({ key: 'pick', label: 'Pick the Winner', tid: 'x', view: 'pick' }); location.hash = 'guides'; }); await w(600);
+  await p.evaluate(() => window.__carreau.render()); await w(300);
   const pg = await p.evaluate(async () => { const card = document.querySelector('#guide-pick'), img = card?.querySelector('img');
     if (img && !img.complete) await new Promise(r => { img.onload = img.onerror = r; });
     const r = await fetch('videos/pick-the-winner.mp4'), n = (await r.arrayBuffer()).byteLength, rj = await fetch('videos/pick-the-winner.jpg');

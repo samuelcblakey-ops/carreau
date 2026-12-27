@@ -7985,7 +7985,7 @@ function drawPage() {
   applyCompTheme(S.liveRoute && !S.liveRoute.tid ? null : T()); brandWatch(); hofWatch(); calWatch();
   document.body.classList.toggle("stream", S.liveRoute?.view === "stream"); document.body.classList.toggle("desk", S.liveRoute?.view === "desk");
   if (S.liveRoute) { liveWatch(); main.innerHTML = S.loaded || APP_MG ? renderLiveRoute() : ""; /* My game needs no competitions (practice-fast-start) */ localize(main); const lc = S.liveRoute.view === "stream" && S.loaded ? liveCtx() : null; if (lc) fitOvNames(); scheduleCardTick(lc ? lc.L : null); return; }
-  if (S.overlayView) { main.innerHTML = S.overlayView(); localize($("header.app")); localize(main); return; }
+  if (S.overlayView) { main.innerHTML = S.overlayView(); if (!EVENTS.some(e => e.tabs.some(x => x.view === "pick"))) main.querySelector("#guide-pick")?.remove(); /* the Pick the Winner guide is listed only while an event has the game (pick-game-off-worlds) */ localize($("header.app")); localize(main); return; }
   if (!S.loaded) { localize($("header.app")); return; }
   if (S.event) { main.innerHTML = renderEvent(t); main.querySelectorAll(".pk-cta:not(.ev-cta)").forEach(n => n.remove()); evPickFix(main, t); localize($("header.app")); localize(main); fitBrackets(); restore(); return; }
   if (!t) { main.innerHTML = renderWelcome(); localize($("header.app")); localize(main); return; }

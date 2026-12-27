@@ -3,7 +3,7 @@
 // The words are set below, per event; change them (or add an event) and run it again.
 const { chromium } = require('playwright'), path = require('path'), fs = require('fs');
 const TEXT = {
-  worlds2026: { title: 'World Championships 2026', where: 'Khon Kaen · 21–24 November', cta: 'Play Pick the Winner · free', flags: 'th,fr,it,es,be,de,nl' },
+  worlds2026: { eyebrow: 'Results', title: 'World Championships 2026', where: 'Khon Kaen · 21–24 November', cta: 'See all the results', flags: 'th,fr,it,es,be,de,nl' },
 };
 (async () => {
   const slug = process.argv[2] || 'worlds2026', root = path.join(__dirname, '..');
