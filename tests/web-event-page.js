@@ -5,8 +5,13 @@ const { chromium } = require('playwright'), http = require('http');
 (async () => {
   const b = await chromium.launch(); const errs = []; const base = process.env.WEB_URL; const OUT = process.env.OUT;
   const w = ms => new Promise(r => setTimeout(r, ms)); const log = (...a) => console.log(...a);
-  const mk = async (n, vw = 1100, sw = false) => { const c = await b.newContext({ viewport: { width: vw, height: vw < 500 ? 844 : 900 } });
+  // the 2026 game is over, so the event file has no game tabs (pick-game-off-worlds); these pages get them back, so the game's
+  // tabs stay tested for the next championship. real = true: the page as the site serves it.
+  const withGame = () => { let v; Object.defineProperty(window, 'SN_EVENTS', { configurable: true, get: () => v, set(x) { x[0].tabs.unshift(
+    { key: 'pick', label: 'Pick the Winner', tid: 'tkpo1655', view: 'pick', icon: 'pick' }, { key: 'board', label: 'Leaderboard', tid: 'tkpo1655', view: 'board', icon: 'board' }); v = x; } }); };
+  const mk = async (n, vw = 1100, sw = false, real = false) => { const c = await b.newContext({ viewport: { width: vw, height: vw < 500 ? 844 : 900 } });
     await c.addInitScript(sw => { window.__CARREAU_EMULATOR = true; if (sw) window.__CARREAU_TEST_SW = true; }, sw);
+    if (!real) await c.addInitScript(withGame);
     const p = await c.newPage(); p.on('pageerror', e => errs.push(n + ': ' + e.message)); return p; };
   const get = u => new Promise(res => http.get(u, r => { let d = ''; r.on('data', x => d += x); r.on('end', () => res({ status: r.statusCode, body: d, location: r.headers.location })); }));
 
@@ -132,6 +137,15 @@ const { chromium } = require('playwright'), http = require('http');
   await F.click('[data-act="lang-menu"]'); await w(300); await F.click('[data-lang="fr"]'); await w(1500);
   log('360 px fr tabs: ' + (await F.$$eval('#tabs [data-evtab] .t-short', els => els.map(e => e.textContent))).join(' | ') + ' | ' + (await F.evaluate(() => document.documentElement.scrollWidth > innerWidth || [...document.querySelectorAll('#tabs [data-evtab]')].some(b => b.getBoundingClientRect().right > innerWidth + 0.5)) ? 'sideways scroll' : 'no sideways scroll'));
   await F.screenshot({ path: OUT + '/web-event-page-360-fr-board.png' });
+
+  // as the site serves it now: no game tabs, Triples first, and the game's old addresses land on Triples
+  const state = p => p.evaluate(() => document.querySelector('#tabs [aria-current="true"]')?.dataset.evtab + (document.querySelector('main .ev-view') && !document.querySelector('main .pick-page') ? ' results' : ' NO RESULTS') + (document.querySelector('#guide-modal') ? ' GUIDE OPEN' : ''));
+  const R = await mk('no game', 390, false, true); await R.goto(base + 'worlds2026'); await w(5000);
+  log('no game, tabs: ' + (await R.$$eval('#tabs [data-evtab] .t-long', els => els.map(e => e.textContent))).join(', ') + ' | opens on ' + await state(R));
+  log('no game, 390 px: ' + (await R.evaluate(() => document.documentElement.scrollWidth > innerWidth) ? 'sideways scroll' : 'no sideways scroll'));
+  await R.screenshot({ path: OUT + '/web-event-page-390-nogame.png' });
+  const old = []; for (const h of ['#pick', '#leaderboard', '#guide', new URL(link).hash]) { const x = await mk('old ' + h, 390, false, true); await x.goto(base + 'worlds2026/' + h); await w(5000); old.push(await state(x)); await x.context().close(); }
+  log('no game, old links: ' + old.join(' / '));
 
   // preview tags in the HTML at that address; unknown addresses stay 404; the main page is the normal app
   const html = (await get(base + 'worlds2026/')).body, og = n => (new RegExp(`<meta property="og:${n}" content="([^"]*)"`).exec(html) || [])[1];

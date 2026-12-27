@@ -1,6 +1,6 @@
 <!doctype html>
 <!-- The link-preview image for an event page (1200 × 630), in SN Pétanque's own style. tools/share-image.js renders it
-     with Playwright: node tools/share-image.js worlds2026. The text comes from the address (?title=…&where=…&cta=…&flags=…).
+     with Playwright: node tools/share-image.js worlds2026. The text comes from the address (?eyebrow=…&title=…&where=…&cta=…&flags=…).
      No federation or event logos and no mascots: they aren't ours to use. -->
 <html lang="en"><head><meta charset="utf-8"><title>Share image</title>
 <style>
@@ -44,6 +44,7 @@ const FLAGS = {
   de: ["h", "#000000", "#dd0000", "#ffce00"], nl: ["h", "#ae1c28", "#ffffff", "#21468b"], ie: ["v", "#169b62", "#ffffff", "#ff883e"]
 };
 const q = new URLSearchParams(location.search);
+document.getElementById("eyebrow").textContent = q.get("eyebrow") || "Live results";
 document.getElementById("title").textContent = q.get("title") || "World Championships 2026";
 document.getElementById("where").textContent = q.get("where") || "Khon Kaen · 21–24 November";
 document.getElementById("cta").textContent = q.get("cta") || "Play Pick the Winner · free";
