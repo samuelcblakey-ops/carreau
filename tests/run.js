@@ -835,6 +835,8 @@ const SUITES = {
       /billing: true \| blaze true \| link true \| google said true/,
       /api off: true \| link true/, /expired: true \| connect again true/, /errs \[\]/],
     'web-overlay-sync.js': [/overlay follows desk: 0.5s ok \| 1s ok \| 2s ok \| 5s ok \| 10s ok/, /overlay matches desk within 2 s every time: true/, /console errors none/, /errs \[\]/],
+    'web-start-fast.js': [/fresh start page before any data: heading true \| loading false \| examples 0/, /google helper on start false \| on link false/, /layout shift: start 0\.0\d \| link 0\.0\d/, /start page filled in: signed in true \| run a competition true/,
+      /early run: new competition true/, /tapped before Firebase: calendar opens true/, /own competitions: start screen shown first false \| lands on My Own Open/, /^errs \[\]$/m],
     'web-early-load.js': [/spectator before sign-in: Early Bird Open \| signed in yet false/, /spectator after sign-in: true Early Bird Open$/m,
       /organiser during sign-in tab: setup/, /organiser after sign-in: setup \| Early Bird Open \| setup tab true/, /no link lands on: Early Bird Open \| home false/, /errs \[\]/],
     'web-event-page.js': [/^organiser scores on the main site: true$/m, /^no slash: \/worlds2026\/$/m,
