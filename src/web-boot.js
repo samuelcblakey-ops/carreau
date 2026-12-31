@@ -55,14 +55,45 @@ const newOrgId = () => { const a = new Uint32Array(12); crypto.getRandomValues(a
 // (carried: writes from before the reload; cleared once Firestore says its queue has reached the server, see boot)
 const NET_KEY = "carreau-waiting";
 const NET = { pending: 0, carried: Math.max(0, parseInt(lsGet(NET_KEY), 10) || 0) };
-const waiting = () => NET.pending + NET.carried;
-const netChanged = () => { lsSet(NET_KEY, String(waiting())); try { renderNet(); } catch {} };
+// changes waiting to be merged are kept and counted by the page itself (S.mergesWaiting), across a reload too
+const waiting = () => NET.pending + NET.carried + S.mergesWaiting();
+const netChanged = () => { lsSet(NET_KEY, String(NET.pending + NET.carried)); try { renderNet(); } catch {} };
+S.onMerges = netChanged;
+// Signal but no internet (weak-signal-saves): the phone says it's online but nothing gets through. A save on competition
+// day with no answer after 4 s sets S.weak, and saves stop making the screen wait, as when offline; the next answer from
+// the server clears it.
+const NO_ANSWER_MS = 4000;
+const setWeak = on => { if (S.weak !== on) { S.weak = on; netChanged(); } };
+const noAnswer = () => Object.assign(new Error("No answer from the server."), { code: "unavailable" });
 // onFail: a write's own handler for a refusal that arrives after an offline phone reconnects (a draw already made elsewhere)
 const track = (p, onFail) => {
   NET.pending++; netChanged();
   const done = () => { NET.pending = Math.max(0, NET.pending - 1); netChanged(); }; p.then(done, done);
   if (navigator.onLine === false) { p.catch(e => { console.error(e); if (onFail) onFail(e); else toast("A change made offline couldn't be saved."); }); return Promise.resolve(); }
   return p;
+};
+// competition-day saves (games, pistes, draws, the competition): as track, and with no answer after 4 s the screen carries
+// on as if offline: the change is in the local cache and syncs later, and a late refusal goes to onFail. Not for things a
+// person needs to know have arrived (a Season Calendar entry, publishing): those use track.
+const trackDay = (p, onFail) => {
+  const q = track(p, onFail); if (navigator.onLine === false) return q;
+  p.then(() => setWeak(false), () => {});
+  return new Promise((res, rej) => {
+    let late = false; const tm = setTimeout(() => { late = true; setWeak(true); res(); }, S.weak ? 0 : NO_ANSWER_MS);
+    q.then(v => { clearTimeout(tm); res(v); }, e => { clearTimeout(tm); if (!late) return rej(e);
+      console.error(e); if (onFail) onFail(e); else toast("A change made offline couldn't be saved."); });
+  });
+};
+// a transaction can't wait in the local cache. With no answer in time it's given up (before it writes, if it hasn't yet) and
+// rejects "unavailable", so the caller takes its offline path or tries again. fn(tx, still): call still() before writing.
+const trackTx = (fn, { giveUp = NO_ANSWER_MS } = {}) => {
+  let off = false; const still = () => { if (off) throw noAnswer(); };
+  const p = runTransaction(FB.db, tx => { still(); return fn(tx, still); });
+  p.then(() => setWeak(false), () => {});
+  return new Promise((res, rej) => {
+    const weak = setTimeout(() => setWeak(true), NO_ANSWER_MS), tm = setTimeout(() => { off = true; rej(noAnswer()); }, giveUp);
+    const end = () => { clearTimeout(weak); clearTimeout(tm); }; p.then(v => { end(); res(v); }, e => { end(); rej(e); });
+  });
 };
 // a draw's claims (race-draw-once): tournaments/{tid}/drawn/{draw id} = { by, at }, written in the same batch as the draw's
 // games. The rules refuse a second claim on the same draw, so the second phone's whole batch is refused.
@@ -75,7 +106,7 @@ async function claimedElsewhere(tid, draws) {
 }
 // a refused draw: tell the organiser, and the server's round comes back through the snapshot (the phone stays an organiser)
 const drawRefusedToast = d => toast(`${d.label} was already drawn on another phone.`);
-S.connState = () => !FB ? null : navigator.onLine === false ? { k: "off", label: waiting() ? `Offline · ${waiting()} waiting to sync` : "Offline" } : waiting() ? { k: "sync", label: "Saving…" } : { k: "live", label: "Live" };
+S.connState = () => !FB ? null : navigator.onLine === false ? { k: "off", label: waiting() ? `Offline · ${waiting()} waiting to sync` : "Offline" } : S.weak && waiting() ? { k: "off", label: `Weak signal · ${waiting()} waiting to sync` } : waiting() ? { k: "sync", label: "Saving…" } : { k: "live", label: "Live" };
 addEventListener("online", netChanged); addEventListener("offline", netChanged);
 function fbStore() {
   const { db } = FB;
@@ -120,14 +151,15 @@ function fbStore() {
       }
     },
     // only the fields a change touched (race-comp-fields): another organiser's change to other fields stays
-    updateTournament(tid, patch) { return track(updateDoc(doc(db, "tournaments", tid), fieldPatch(patch))); },
+    updateTournament(tid, patch) { return trackDay(updateDoc(doc(db, "tournaments", tid), fieldPatch(patch))); },
     // a change merged onto the server's latest copy (race-comp-merge): fn(server copy) gives the fields to write. A transaction,
     // so two organisers changing the same list at once both keep their change (Firestore runs it again if the copy moved on).
-    // Online only: transactions need the server (the page falls back to updateTournament)
+    // Online only: transactions need the server (the page keeps the change on the phone and tries again). Sending a change
+    // twice is harmless: the merge gives the same result. The page counts these itself (S.mergesWaiting), so no track.
     mergeTournament(tid, fn) { const ref = doc(db, "tournaments", tid);
-      return track(runTransaction(db, async tx => { const d = await tx.get(ref);
+      return trackTx(async (tx, still) => { const d = await tx.get(ref); still();
         if (!d.exists()) throw Object.assign(new Error("This competition is gone."), { code: "not-found" });
-        const patch = fn(d.data()); tx.update(ref, fieldPatch(patch)); return patch; })); },
+        const patch = fn(d.data()); tx.update(ref, fieldPatch(patch)); return patch; }, { giveUp: 20000 }); },
     async deleteTournament(tid) {
       if (!isAdmin()) throw Object.assign(new Error("Only the admin can delete competitions."), { code: "permission-denied" }); // never half-delete
       // games go in batches (up to 450 per request) rather than one request per game
@@ -277,17 +309,17 @@ function fbStore() {
       if (isNew) { delete st._new; const code = newCode(); await track(setDoc(doc(db, "streams", st.id, "private", "code"), { code })); SCODES[st.id] = code; render(); } },
     // the same for a standalone stream's desk: only live and updated change (all a desk-link phone may change)
     changeStream(sid, fn) { const ref = doc(db, "streams", sid);
-      return track(runTransaction(db, async tx => { const d = await tx.get(ref); if (!d.exists()) throw Object.assign(new Error("This stream is gone."), { code: "not-found" });
+      return track(trackTx(async (tx, still) => { const d = await tx.get(ref); still(); if (!d.exists()) throw Object.assign(new Error("This stream is gone."), { code: "not-found" });
         const prev = d.data().live || null; const L = fn(prev); if (!L) return { L: prev, wrote: false };
         const updated = Date.now(); tx.update(ref, { live: clone(L), updated }); return { L, wrote: true, updated }; })); },
     async deleteStream(sid) { try { await deleteDoc(doc(db, "streams", sid, "private", "code")); } catch {} await deleteDoc(doc(db, "streams", sid)); },
-    setLive(tid, mid, L) { return track(setDoc(doc(db, "tournaments", tid, "live", mid), clone(L))); },
+    setLive(tid, mid, L) { return trackDay(setDoc(doc(db, "tournaments", tid, "live", mid), clone(L))); },
     // a live desk tap applied to the server's latest live score (fn(prev) gives the new score, or null for no change), so two
     // phones on one desk both count; resolves to { L: the score now saved, wrote }. Online only: transactions need the server.
     changeLive(tid, mid, fn) { const ref = doc(db, "tournaments", tid, "live", mid);
-      return track(runTransaction(db, async tx => { const d = await tx.get(ref); const prev = d.exists() ? d.data() : null; const L = fn(prev);
+      return track(trackTx(async (tx, still) => { const d = await tx.get(ref); still(); const prev = d.exists() ? d.data() : null; const L = fn(prev);
         if (!L) return { L: prev, wrote: false }; tx.set(ref, clone(L)); return { L, wrote: true }; })); },
-    setMatch(tid, m) { return track(setDoc(doc(db, "tournaments", tid, "matches", m.id), clone(m))); },
+    setMatch(tid, m) { return trackDay(setDoc(doc(db, "tournaments", tid, "matches", m.id), clone(m))); },
     // a draw: all its games and the competition in one batch (Firestore allows 500 writes per batch; the competition goes in the last one)
     // patch: the competition's changed fields only (an update), else the whole competition
     // draws: the draws this makes ([{ id, label }]); their claims go first in the first batch, so if another phone already
@@ -302,13 +334,13 @@ function fbStore() {
         return d ? Object.assign(new Error(`${d.label} was already drawn on another phone.`), { code: "already-drawn", draw: d }) : e; };
       const offline = e => refused(e).then(r => { if (r.code === "already-drawn") drawRefusedToast(r.draw); else toast("A change made offline couldn't be saved."); });
       for (let i = 0; i < ops.length; i += 500) { const b = writeBatch(db); ops.slice(i, i + 500).forEach(([r, d, upd]) => upd ? b.update(r, d) : b.set(r, d));
-        try { await track(b.commit(), i === 0 && draws.length ? offline : undefined); } catch (e) { throw await refused(e); } }
+        try { await trackDay(b.commit(), i === 0 && draws.length ? offline : undefined); } catch (e) { throw await refused(e); } }
     },
     // before drawing (online): has another phone drawn any of these already? Then don't write at all, so this phone never
     // shows its own round for a moment. A claim left behind by an Undo cut short (the draw isn't on the competition any
     // more, and the claim is over a minute old) is cleared. Offline, or no answer within 3 s: null, and the rules decide.
     async drawTaken(tid, draws) {
-      if (navigator.onLine === false || !draws.length) return null;
+      if (navigator.onLine === false || S.weak || !draws.length) return null;
       const check = async () => {
         const d = await claimedElsewhere(tid, draws); if (!d) return null;
         const [c, comp] = await Promise.all([getDocFromServer(drawnRef(tid, d.id)), getDocFromServer(doc(db, "tournaments", tid))]);
@@ -319,20 +351,20 @@ function fbStore() {
       return Promise.race([check().catch(() => null), new Promise(r => setTimeout(() => r(null), 3000))]);
     },
     // Undo: the draw can be made again
-    dropDraws(tid, ids) { return Promise.all(ids.map(id => track(deleteDoc(drawnRef(tid, id))))); },
+    dropDraws(tid, ids) { return Promise.all(ids.map(id => trackDay(deleteDoc(drawnRef(tid, id))))); },
     // a result (race-scores): a patch with ver (this phone's ver + 1) is sent with verAt = the server's clock, and the rules
     // refuse it unless the server's game is still on the ver this phone saw. A refusal because another phone saved first
     // rejects with code "score-conflict" (offline: S.onScoreConflict once the phone reconnects); anything else as before
     updateMatch(tid, id, patch) {
       const ref = doc(db, "tournaments", tid, "matches", id);
-      if (patch.ver == null) return track(updateDoc(ref, clone(patch)));
+      if (patch.ver == null) return trackDay(updateDoc(ref, clone(patch)));
       const conflict = async e => {
         if (e?.code !== "permission-denied") return e;
         try { const d = await getDocFromServer(ref); if (d.exists() && (d.data().ver || 0) >= patch.ver) return Object.assign(new Error("Another phone saved this game first."), { code: "score-conflict", tid, id, server: matchData(d), mine: clone(patch) }); } catch {}
         return e;
       };
       const offline = e => conflict(e).then(r => { if (r.code === "score-conflict" && S.onScoreConflict) S.onScoreConflict(r); else toast("A change made offline couldn't be saved."); });
-      return track(updateDoc(ref, Object.assign(clone(patch), { verAt: serverTimestamp() })), offline).catch(async e => { throw await conflict(e); });
+      return trackDay(updateDoc(ref, Object.assign(clone(patch), { verAt: serverTimestamp() })), offline).catch(async e => { throw await conflict(e); });
     },
     // pistes (race-pistes): tournaments/{tid}/pistes/{courtId} = { mid, at }, the game that last took the piste. A piste is free
     // when its document is missing, or its game is finished, gone or no longer on it. takePiste gives game mid piste cid only if,
@@ -340,22 +372,22 @@ function fbStore() {
     // one). Resolves true when it did. Online only: transactions need the server.
     takePiste(tid, mid, cid, at = Date.now(), { move = false } = {}) {
       const pref = doc(db, "tournaments", tid, "pistes", cid), mref = id => doc(db, "tournaments", tid, "matches", id);
-      return track(runTransaction(db, async tx => {
+      return track(trackTx(async (tx, still) => {
         const p = await tx.get(pref), g = await tx.get(mref(mid)); if (!g.exists()) return false; const gm = g.data();
         if (gm.done || gm.court === cid || (gm.court && !move)) return false;
         const holder = p.exists() ? p.data().mid : null;
         if (holder && holder !== mid) { const h = await tx.get(mref(holder)); if (h.exists() && !h.data().done && h.data().court === cid) return false; }
-        tx.set(pref, { mid, at }); tx.update(mref(mid), { court: cid, courtAt: at, courtHand: false }); return true;
+        still(); tx.set(pref, { mid, at }); tx.update(mref(mid), { court: cid, courtAt: at, courtHand: false }); return true;
       }));
     },
     // offline: the piste's document as it is, alongside the game's own court (it syncs when the phone is back online)
-    setPiste(tid, cid, mid, at) { return track(setDoc(doc(db, "tournaments", tid, "pistes", cid), { mid, at })); },
+    setPiste(tid, cid, mid, at) { return trackDay(setDoc(doc(db, "tournaments", tid, "pistes", cid), { mid, at })); },
     // two games on one piste (an offline phone's pistes arriving on top of newer ones): game mid leaves piste from for the
     // first free piste in cands, or goes back to waiting; keep (the game that got the piste first) holds from. Once only:
     // if mid is no longer on from (another phone fixed it), nothing is written. Resolves { moved, to }.
     movePiste(tid, mid, from, keep, cands) {
       const pref = c => doc(db, "tournaments", tid, "pistes", c), mref = id => doc(db, "tournaments", tid, "matches", id);
-      return track(runTransaction(db, async tx => {
+      return track(trackTx(async (tx, still) => {
         const g = await tx.get(mref(mid)); if (!g.exists()) return { moved: false, to: null }; const gm = g.data();
         if (gm.done || gm.court !== from) return { moved: false, to: gm.done ? null : gm.court || null };
         const k = await tx.get(mref(keep)); let to = null;
@@ -365,7 +397,7 @@ function fbStore() {
           if (h && h !== mid) { const hg = await tx.get(mref(h)); if (hg.exists() && !hg.data().done && hg.data().court === c) continue; }
           to = c; break;
         }
-        const at = Date.now();
+        still(); const at = Date.now();
         if (k.exists() && !k.data().done && k.data().court === from) tx.set(pref(from), { mid: keep, at: k.data().courtAt || at });
         if (to) { tx.set(pref(to), { mid, at }); tx.update(mref(mid), { court: to, courtAt: at, courtHand: false }); }
         else tx.update(mref(mid), { court: null, courtAt: null });
@@ -374,9 +406,9 @@ function fbStore() {
     },
     // several games' fields in one go (a round's clock): [{ id, patch }], 450 updates per batch
     async updateMatches(tid, list) {
-      for (let i = 0; i < list.length; i += 450) { const b = writeBatch(db); list.slice(i, i + 450).forEach(({ id, patch }) => b.update(doc(db, "tournaments", tid, "matches", id), clone(patch))); await track(b.commit()); }
+      for (let i = 0; i < list.length; i += 450) { const b = writeBatch(db); list.slice(i, i + 450).forEach(({ id, patch }) => b.update(doc(db, "tournaments", tid, "matches", id), clone(patch))); await trackDay(b.commit()); }
     },
-    deleteMatch(tid, id) { return track(deleteDoc(doc(db, "tournaments", tid, "matches", id))); }
+    deleteMatch(tid, id) { return trackDay(deleteDoc(doc(db, "tournaments", tid, "matches", id))); }
   };
 }
 
