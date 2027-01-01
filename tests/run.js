@@ -792,6 +792,8 @@ const SUITES = {
       /^totals on the server: BEL 60 true, FRA 71 true, SEN 64 true, THA 55 true$/m,
       /^feed shooting knockout: \+0 teams, \+0 rounds, \+1 brackets, \+2 results, 0 conflicts \| exit 0$/m, /^final on the server: FRA v SEN$/m,
       /^errs \[\]$/m],
+    'web-page-timeout.js': [/^site: good connection opens the newest true \| slow one opens the saved copy true in under 3 s true$/m, /^site: newest kept for next time true$/m,
+      /^my game: good connection opens the newest true \| slow one opens the saved copy true in under 3 s true$/m, /^my game: newest kept for next time true$/m, /^errs \[\]$/m],
     'web-pwa.js': [/manifest: \[true,"standalone",3,true,200,"image\/png",true,200,true,true,200,true\]/, /service worker: true/, /no banner before prompt event: true/, /banner after prompt event: true/,
       /install prompt shown: true \| banner gone: true/, /dismissed stays hidden: true/, /picker offers install: true/, /ios banner: true/, /ios steps: true/, /errs \[\]/],
     'web-team-scoring.js': [/flag off, no score entry choice: true/, /admin switch shows off: true/, /admin mode, organiser sees no choice: true/, /admin mode, admin sees choice: true/, /score entry guide link: team-scores/,
