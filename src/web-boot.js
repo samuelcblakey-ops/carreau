@@ -688,7 +688,7 @@ S.extraAction = async (act, a) => {
     try { await loadQr(); } catch { toast("Couldn't load the QR code generator. The link next to the team still works."); return; }
     S.teamQr = id; render(); setTimeout(() => document.querySelector(".qr-card")?.scrollIntoView({ block: "nearest", behavior: "smooth" }), 0); return;
   }
-  if (act === "admin-in") { try { await signInWithPopup(FB.auth, new GoogleAuthProvider()); } catch (e) { if (e?.code !== "auth/popup-closed-by-user" && e?.code !== "auth/cancelled-popup-request") toast("Sign-in didn't complete. Allow pop-ups for this site and try again."); return; }
+  if (act === "admin-in") { try { await signInWithPopup(FB.auth, new GoogleAuthProvider(), browserPopupRedirectResolver); } catch (e) { if (e?.code !== "auth/popup-closed-by-user" && e?.code !== "auth/cancelled-popup-request") toast("Sign-in didn't complete. Allow pop-ups for this site and try again."); return; }
     if (!isAdmin()) { toast("That Google account isn't an admin for this site."); await signOut(FB.auth); } else { toast("Signed in as admin."); render(); } }
   if (act === "admin-out") { await signOut(FB.auth); toast("Signed out."); }
   if (act === "code-close") closeCodeBox();
@@ -1316,7 +1316,7 @@ async function usageConnect() {
   if (window.__testUsageToken) { USAGE.token = window.__testUsageToken; USAGE.exp = Date.now() + 55 * 60e3; }
   else {
     const p = new GoogleAuthProvider(); p.addScope(MON_SCOPE); p.setCustomParameters({ login_hint: AUTH.user.email });
-    let res; try { res = await reauthenticateWithPopup(AUTH.user, p); }
+    let res; try { res = await reauthenticateWithPopup(AUTH.user, p, browserPopupRedirectResolver); }
     catch (e) { if (!/popup-closed|cancelled-popup/.test(e?.code || "")) toast(e?.code === "auth/user-mismatch" ? "Choose the admin Google account to see usage." : "That didn't complete. Allow pop-ups for this site and try again."); return; }
     const cred = GoogleAuthProvider.credentialFromResult(res);
     if (!cred || !cred.accessToken) { toast("Google didn't grant access to the usage figures."); return; }
@@ -1699,7 +1699,7 @@ function watchSite() {
 }
 S.onSelect = () => { history.replaceState(null, "", S.tid && !S.event ? "#" + S.tid : location.pathname); restart(); }; // an event page keeps its own address
 S.onHome = () => history.replaceState(null, "", location.pathname); // the start screen has no competition in the address
-S.onTournaments = () => { if (S.tid) watchCodes(S.tid); backfillArchived(); autoCleanup(); moveToFeatured(); };
+S.onTournaments = () => { FIRST_DATA?.(); if (S.tid) watchCodes(S.tid); backfillArchived(); autoCleanup(); moveToFeatured(); };
 
 // links look like #<competition id> or #<competition id>.<code>; stream overlays and live desks: #<competition id>.stream.<game> / .desk.<game>[.<stream code>]
 function readHash() { const [tid, code] = location.hash.slice(1).split("?")[0].split("."); return { tid: tid || null, code: code || null }; }
@@ -1722,6 +1722,7 @@ function loginWithLink(code, tries = 0) {
   orgLogin(c);
 }
 async function handleHash() {
+  if (!BOOTED && !APP_MG) return; // a link tapped on the start screen before Firebase is in: boot() reads the address
   // an event page (event-page) reads only a Pick the Winner private link (#<competition>.pk-<pid>-<key>): it opens the
   // event's Pick the Winner tab as that player, and the address goes back to the event's own
   if (S.event) {
@@ -1805,6 +1806,18 @@ if ("serviceWorker" in navigator && (location.protocol === "https:" || window.__
   addEventListener("load", () => (window.SN_APP === "mygame" ? navigator.serviceWorker.register("/practice/sw.js", { scope: "/practice/" }) : navigator.serviceWorker.register("sw.js")).catch(e => console.warn("Service worker not registered", e)));
 }
 
+// start-up-faster: the plain address on a device with no competitions of its own shows the start screen before any data
+let BOOTED = false, FIRST_DATA = null;
+S.startEarly = () => !APP_MG && !S.event && !S.tid && !S.liveRoute && !S.overlayView && !location.hash && lsGet("carreau-own") !== "1";
+// "Run a competition" before it's known which card this visitor gets (set one up, or log in first): it shows straight away,
+// and a tap is passed on to the real card as soon as that's there (20 s at most, or until they go somewhere else)
+S.startWait = () => SITE.loaded && AUTH.ready ? "" : `<button type="button" class="start-card go" data-startwait><b>Run a competition</b><span>Set it up in four quick steps</span></button>`;
+let startTap = false;
+document.addEventListener("click", e => {
+  if (!e.target.closest?.("[data-startwait]") || startTap) return; startTap = true; const t0 = Date.now();
+  const go = () => { const hero = document.querySelector("#main .start-hero"), real = hero?.querySelector('.start-card.go:not([data-startwait])');
+    if (real || !hero || Date.now() - t0 > 20000) { startTap = false; real?.click(); return; } setTimeout(go, 100); }; go();
+});
 function boot() {
   // a stream link (#s.<id>.stream, #streams, #halloffame, #calendar) names no competition: reading it as one ("s") watched a competition
   // that doesn't exist, which the rules refuse ("Missing or insufficient permissions")
@@ -1817,7 +1830,10 @@ function boot() {
   let db; try { db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) }); } catch (e) { console.warn("Offline cache unavailable", e); db = getFirestore(app); }
   // My game (practice-fast-start): Auth without the Google sign-in helper (no popupRedirectResolver, so nothing from
   // apis.google.com or the auth iframe), on the same storage getAuth uses, so it's the same anonymous user as on the full site
-  FB = { db, auth: APP_MG ? initializeAuth(app, { persistence: [indexedDBLocalPersistence, browserLocalPersistence] }) : getAuth(app) };
+  // The full site does the same (start-up-faster): phones waited for that helper before loading anything, and only the admin
+  // signs in with Google. On #admin it's there from the start, so Safari allows the pop-up straight after the tap.
+  FB = { db, auth: initializeAuth(app, { persistence: [indexedDBLocalPersistence, browserLocalPersistence, ...(APP_MG ? [] : [browserSessionPersistence])],
+    ...(!APP_MG && location.hash.startsWith("#admin") ? { popupRedirectResolver: browserPopupRedirectResolver } : {}) }) };
   if (window.__CARREAU_EMULATOR) { // local testing only
     connectFirestoreEmulator(FB.db, "127.0.0.1", 8080); connectAuthEmulator(FB.auth, "http://127.0.0.1:9099", { disableWarnings: true });
     window.__testGoogle = (email) => signInWithCredential(FB.auth, GoogleAuthProvider.credential(JSON.stringify({ sub: email, email, email_verified: true })));
@@ -1850,9 +1866,15 @@ function boot() {
     });
     return;
   }
-  if (S.tid) { watchSite(); startWatching(); render(); }
+  // the start screen too (start-up-faster): its lists and the site settings need no sign-in either
+  const early = !!S.tid || S.startEarly();
+  // a device that has never signed in does so once that first data is on screen (3 s at most): a sign-in makes Firestore
+  // restart its connection, which held the data back. Links that carry a code, and other pages, sign in straight away.
+  const firstData = !early || h.code || lr ? null : Promise.race([new Promise(r => FIRST_DATA = r), new Promise(r => setTimeout(r, 3000))]);
+  if (early) { watchSite(); startWatching(); }
+  render();
   onAuthStateChanged(FB.auth, async u => {
-    if (!u) { try { await signInAnonymously(FB.auth); } catch (e) { console.error(e); toast("Couldn't connect. Check your internet connection and reload."); } return; }
+    if (!u) { await firstData; try { await signInAnonymously(FB.auth); } catch (e) { console.error(e); toast("Couldn't connect. Check your internet connection and reload."); } return; }
     // an overlay or desk listener made before sign-in is made again now: Firestore restarts its connection when the
     // sign-in lands, and a listener caught by that restart could miss the desk's changes until a reload
     AUTH.user = u; AUTH.ready = true; S.liveRewatch?.(); watchSite(); watchOrg(); restart(); render();
@@ -1871,4 +1893,5 @@ const mgFailed = why => { if (PRACTICE.loading || !SITE.loaded) { PRACTICE.faile
 if (APP_MG) { S.liveRoute = parseLiveHash(); render(); loadLang(I18N.lang).finally(() => { render(); mgGuide(); }); // the video doesn't wait for Firebase
   FB_READY.then(boot, e => { console.error(e); mgFailed("load: " + String(e?.message || e).slice(0, 160)); });
   setTimeout(() => mgFailed(`timeout: firebase ${!!FB} | signed in ${!!AUTH.user} | settings ${SITE.loaded} | player ${PRACTICE.checked ? "asked" : "not asked"}`), 15000); }
-else Promise.all([loadLang(I18N.lang), FB_READY]).then(() => { render(); boot(); }, fbFailed);
+else { const lang = loadLang(I18N.lang).then(() => { if (S.startEarly()) render(); }); // the start screen doesn't wait for Firebase
+  Promise.all([lang, FB_READY]).then(() => { BOOTED = true; render(); boot(); }, fbFailed); }

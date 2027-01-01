@@ -128,7 +128,7 @@ const { chromium } = require('playwright');
     await w(5000); const late = await h.evaluate(() => !!document.querySelector('#pr-entry, #pr-off'));
     log(`before Firebase: landing ${early[0]} | Get started ${early[1]} | loading competitions ${early[2]} | then filled ${late}`);
     await h.goto(base); await w(1500);
-    log(`(full site before Firebase: ${await h.evaluate(() => document.querySelector('main').textContent.trim())})`);
+    log(`(full site before Firebase: ${await h.evaluate(() => document.querySelector('main .start-hero') ? 'start screen' : document.querySelector('main').textContent.trim())})`); // start-up-faster
     await c3.close();
   }
   log('errs', JSON.stringify(errs.filter(e => !/net::|Failed to fetch|offline|Could not reach/i.test(e))));

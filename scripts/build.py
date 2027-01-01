@@ -28,7 +28,7 @@ body = body.replace("/* @@I18N-FILES */ null", json.dumps({c: f for c, (f, _) in
 V = "10.12.2"
 FB_LIBS = [("https://www.gstatic.com/firebasejs/{V}/firebase-app.js", "initializeApp"),
            ("https://www.gstatic.com/firebasejs/{V}/firebase-firestore.js", "getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, connectFirestoreEmulator, doc, collection, onSnapshot, setDoc, updateDoc, deleteDoc, deleteField, serverTimestamp, getDocs, getDocFromServer, writeBatch, runTransaction, query, where, orderBy, limit, getCountFromServer, waitForPendingWrites"),
-           ("https://www.gstatic.com/firebasejs/{V}/firebase-auth.js", "getAuth, initializeAuth, indexedDBLocalPersistence, browserLocalPersistence, connectAuthEmulator, onAuthStateChanged, signInAnonymously, GoogleAuthProvider, signInWithPopup, reauthenticateWithPopup, signInWithCredential, signOut"),
+           ("https://www.gstatic.com/firebasejs/{V}/firebase-auth.js", "initializeAuth, indexedDBLocalPersistence, browserLocalPersistence, browserSessionPersistence, browserPopupRedirectResolver, connectAuthEmulator, onAuthStateChanged, signInAnonymously, GoogleAuthProvider, signInWithPopup, reauthenticateWithPopup, signInWithCredential, signOut"),
            ("./firebase-config.js", "firebaseConfig")]
 # Firebase is loaded with import() rather than static imports (practice-fast-start): a module script with static imports can't
 # run until every import has downloaded, so My game couldn't draw anything until then. FB_LIBS resolves once they're all in;
@@ -48,6 +48,7 @@ REDIRECT = '<script>if(/^#practice(\\.|$)/.test(location.hash))location.replace(
 reset = """<style>
 :root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 body{margin:0}img{max-width:100%}[hidden]{display:none!important}
+@media screen{body:not(.stream):not(.desk) #main{min-height:100vh}}
 </style>"""
 html = f"""<!doctype html>
 <html lang="en">
